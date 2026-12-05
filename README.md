@@ -17,6 +17,7 @@ Verbinde deine Lambda-Wärmepumpe über Modbus TCP mit Home Assistant. Die Integ
 - **Energie erfassen:** Elektrische und thermische Energiezähler der Wärmepumpe als Energie-Entitäten bereitstellen, sofern die Regelung die Register unterstützt.
 - **Anlagenmodule einbinden:** Je nach Konfiguration Wärmepumpen, Heizkreise, Boiler, Pufferspeicher und Solarmodule sowie Umgebungs- und E-Manager-Daten einlesen. Die vorhandenen Module werden bei der Einrichtung ausgewählt.
 - **Warmwasser jetzt aufheizen:** Pro Boiler steht ein Button zur Verfügung, der den einmaligen Start über Modbus-Register 2007 (bzw. 2107 für Boiler 2) anfordert. Der Button wird angezeigt, wenn der Boiler erreichbar ist; die Regelung muss den Schreibbefehl unterstützen. Lehnt sie ihn ab, zeigt Home Assistant einen Fehler.
+- **Alexa und Matter:** Der zusätzliche Schalter „Warmwasser Start“ sendet beim Einschalten denselben einmaligen Befehl und setzt sich anschließend selbst auf „Aus“. Er zeigt nicht an, ob die Warmwasserbereitung läuft; Ausschalten beendet keine laufende Ladung.
 - **Einstellungen ändern:** Unterstützte Solltemperaturen und Heizkurven-Offsets über Number-Entitäten setzen. Diese Entitäten schreiben Werte an die Regelung.
 - **Status anzeigen:** Betriebszustände und Anforderungstypen, einschließlich des Heizkreis-Betriebsmodus, werden als Sensoren angezeigt. Sie sind in dieser Integration nicht veränderbar.
 - **Lokal und regelmäßig aktualisieren:** Modbus TCP im lokalen Netzwerk verwenden; das Abfrageintervall ist zwischen 10 und 300 Sekunden einstellbar. Bei einem Verbindungsverlust versucht die Integration, die Verbindung wiederherzustellen.
@@ -65,6 +66,13 @@ Die Integration erzeugt Geräte und Entitäten anhand der gewählten Module. Sie
 Einige externe Vorgaberegister sind laut Lambda-Protokoll technisch schreibbar. Sie dienen jedoch der externen Steuerung und sind hier bewusst nur als Anzeige umgesetzt. Insbesondere müssen Pufferregister 06–08 laut Hersteller gemeinsam beschrieben werden; einzelne Schreibfelder wären dafür ungeeignet. Das neuere Lambda-Protokoll bezeichnet die früheren Wärmepumpen-Register 14–18 als nicht definiert. Aus Kompatibilitätsgründen werden 15–18, soweit lesbar, nur angezeigt; das frühere Passwortregister 14 wird nicht mehr verwendet.
 
 **Update auf 1.0.6:** Nicht mehr unterstützte Select- und Number-Entitäten werden entfernt und gegebenenfalls durch Sensoren ersetzt. Dashboards und Automationen, die die alten Entitäten verwenden, müssen angepasst werden. Der Warmwasser-Button und die oben genannten Sollwerte bleiben erhalten.
+
+### Warmwasser über Matter und Alexa starten
+
+1. Nach der Installation oder dem Update Home Assistant neu starten.
+2. Im Home Assistant Matter Hub den Schalter **Warmwasser Start** in den Filter der gewünschten Bridge aufnehmen; ggf. anhand der tatsächlichen Entity-ID oder eines Labels. Der vorhandene Button kann je nach Matter-Hub-Version und Filter ebenfalls direkt unterstützt werden.
+3. Die Bridge mit Alexa koppeln bzw. Alexa nach Geräten suchen lassen. Den gefundenen Schalter beispielsweise „Warmwasser“ nennen.
+4. Mit „Alexa, schalte Warmwasser ein“ wird eine einmalige Ladung angefordert. Der Schalter geht nach dem Senden wieder aus; der Schalterzustand sagt nichts über den Heizvorgang aus. Ein Abschaltbefehl bricht die Ladung nicht ab.
 
 ## Fehlerbehebung
 

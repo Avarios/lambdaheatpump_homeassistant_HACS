@@ -32,6 +32,7 @@ _make_stub(
     "homeassistant.components.button",
     "homeassistant.components.number",
     "homeassistant.components.select",
+    "homeassistant.components.switch",
 )
 
 # Provide minimal stubs for symbols used in __init__.py / const.py
@@ -51,6 +52,7 @@ exc = sys.modules["homeassistant.exceptions"]
 exc.HomeAssistantError = Exception
 exc.ConfigEntryNotReady = Exception  # type: ignore[attr-defined]
 sys.modules["homeassistant.components.button"].ButtonEntity = type("ButtonEntity", (), {})
+sys.modules["homeassistant.components.switch"].SwitchEntity = type("SwitchEntity", (), {})
 
 # DeviceInfo stub
 dr = sys.modules["homeassistant.helpers.device_registry"]

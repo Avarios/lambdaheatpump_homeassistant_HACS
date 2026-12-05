@@ -37,7 +37,7 @@ CONF_ENABLE_EMANAGER = "enable_emanager"
 CONF_SCAN_INTERVAL = "scan_interval"
 
 # Platforms
-PLATFORMS = ["sensor", "binary_sensor", "number", "select", "button"]
+PLATFORMS = ["sensor", "binary_sensor", "number", "select", "button", "switch"]
 
 # Module type identifiers
 MODULE_HEATPUMP = "heatpump"

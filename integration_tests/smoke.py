@@ -13,7 +13,7 @@ from pymodbus.simulator import DataType, SimData, SimDevice
 from custom_components.lambda_heat_pump.const import DOMAIN
 from custom_components.lambda_heat_pump.coordinator import LambdaCoordinator
 from custom_components.lambda_heat_pump.modbus_client import LambdaModbusClient
-from custom_components.lambda_heat_pump import binary_sensor, button, number, select, sensor
+from custom_components.lambda_heat_pump import binary_sensor, button, number, select, sensor, switch
 
 
 async def main():
@@ -41,7 +41,7 @@ async def main():
             assert temperature.available
             assert temperature.native_value == -1.0
             assert temperature.device_info.manufacturer == "Lambda"
-            for platform in (binary_sensor, button, number, select):
+            for platform in (binary_sensor, button, number, select, switch):
                 others = []
                 await platform.async_setup_entry(hass, entry, others.extend)
                 if platform is select:
@@ -49,6 +49,13 @@ async def main():
                 else:
                     assert others
                 assert all(entity.coordinator is coordinator for entity in others)
+                if platform is switch:
+                    assert others[0].available
+                    others[0].async_write_ha_state = lambda: None
+                    await others[0].async_turn_on()
+                    assert others[0].is_on is False
+                    assert await client.read_registers(2007, 1) == [1]
+                    assert 2007 not in coordinator._active_writes
                 if platform is button:
                     assert others[0].available
                     assert await coordinator.async_write_once(2007, 1)

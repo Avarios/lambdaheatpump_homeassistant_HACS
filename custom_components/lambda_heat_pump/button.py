@@ -19,6 +19,26 @@ from .coordinator import LambdaCoordinator
 from .entity_base import LambdaBaseEntity
 
 
+def boiler_available(coordinator: LambdaCoordinator, start: int) -> bool:
+    """Use readable boiler registers to check connection and module availability."""
+    data = coordinator.data
+    return bool(
+        data is not None
+        and coordinator.last_update_success
+        and any(start + number in data for number in (0, 1, 2, 3, 4, 5, 50))
+    )
+
+
+async def async_start_hot_water(coordinator: LambdaCoordinator, address: int) -> None:
+    """Send the documented immediate hot water command once."""
+    if not await coordinator.async_write_once(address, 1):
+        raise HomeAssistantError(
+            f"Warmwasser konnte nicht gestartet werden (Modbus-Register {address}); "
+            "prüfe das Protokoll und ob die Firmware den Befehl unterstützt"
+        )
+    await coordinator.async_request_refresh()
+
+
 class LambdaImmediateHotWaterButton(LambdaBaseEntity, ButtonEntity):
     """Start an immediate domestic hot water charge once."""
 
@@ -37,21 +57,11 @@ class LambdaImmediateHotWaterButton(LambdaBaseEntity, ButtonEntity):
     @property
     def available(self) -> bool:
         """Use boiler data for availability; a command need not be readable."""
-        data = self.coordinator.data
-        return bool(
-            data is not None
-            and self.coordinator.last_update_success
-            and any(self._boiler_start + number in data for number in (0, 1, 2, 3, 4, 5, 50))
-        )
+        return boiler_available(self.coordinator, self._boiler_start)
 
     async def async_press(self) -> None:
         """Request a single charge; never add the command to periodic writes."""
-        if not await self.coordinator.async_write_once(self._address, 1):
-            raise HomeAssistantError(
-                f"Warmwasser konnte nicht gestartet werden (Modbus-Register {self._address}); "
-                "prüfe das Protokoll und ob die Firmware den Befehl unterstützt"
-            )
-        await self.coordinator.async_request_refresh()
+        await async_start_hot_water(self.coordinator, self._address)
 
 
 async def async_setup_entry(
