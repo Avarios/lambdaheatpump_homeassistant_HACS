@@ -222,6 +222,11 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
         """Send a one-shot command without scheduling periodic rewrites."""
         return await self._client.write_registers(address, [value])
 
+    @property
+    def last_write_error(self) -> str | None:
+        """Return the reason for the last rejected write, when available."""
+        return self._client.last_write_error
+
     async def async_write_register(self, address: int, value: int) -> bool:
         """Write a register value and store it for periodic refresh if Number 00-49.
 

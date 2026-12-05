@@ -32,9 +32,11 @@ def boiler_available(coordinator: LambdaCoordinator, start: int) -> bool:
 async def async_start_hot_water(coordinator: LambdaCoordinator, address: int) -> None:
     """Send the documented immediate hot water command once."""
     if not await coordinator.async_write_once(address, 1):
+        reason = coordinator.last_write_error
+        detail = f": {reason}" if isinstance(reason, str) and reason else ""
         raise HomeAssistantError(
-            f"Warmwasser konnte nicht gestartet werden (Modbus-Register {address}); "
-            "prüfe das Protokoll und ob die Firmware den Befehl unterstützt"
+            f"Warmwasser konnte nicht gestartet werden (Modbus-Register {address}){detail}. "
+            "Prüfe, ob die Regelung diesen Befehl unterstützt."
         )
     await coordinator.async_request_refresh()
 

@@ -48,6 +48,7 @@ async def test_boiler_with_missing_register_does_not_block_heat_pump():
         # A controller that does not support the command rejects the write;
         # the connection remains usable and no periodic retry is scheduled.
         assert not await coordinator.async_write_once(2007, 1)
+        assert client.last_write_error == "Modbus-Fehler 2: Registeradresse nicht verfügbar"
         assert client.is_connected
         assert not coordinator._active_writes
     finally:

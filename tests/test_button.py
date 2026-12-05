@@ -57,6 +57,15 @@ def test_button_raises_when_command_fails():
     coordinator.async_request_refresh.assert_not_awaited()
 
 
+def test_button_reports_modbus_response_reason():
+    coordinator = MagicMock()
+    coordinator.async_write_once = AsyncMock(return_value=False)
+    coordinator.last_write_error = "Modbus-Fehler 2: Registeradresse nicht verfügbar"
+    button = LambdaImmediateHotWaterButton(coordinator, "entry", 0)
+    with pytest.raises(HomeAssistantError, match="Modbus-Fehler 2"):
+        asyncio.run(button.async_press())
+
+
 def test_one_shot_never_enters_periodic_write_store():
     client = MagicMock()
     client.write_registers = AsyncMock(return_value=True)

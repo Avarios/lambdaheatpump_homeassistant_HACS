@@ -45,6 +45,7 @@ class LambdaModbusClient:
         self._connected = False
         self._last_communication: float = 0.0
         self._keepalive_task: asyncio.Task | None = None
+        self.last_write_error: str | None = None
 
     # ------------------------------------------------------------------
     # Connection management
@@ -268,7 +269,9 @@ class LambdaModbusClient:
         Returns True on success, False on error.
         """
         async with self._lock:
+            self.last_write_error = None
             if not self.is_connected:
+                self.last_write_error = "Keine Modbus-Verbindung"
                 _LOGGER.warning(
                     "write_registers called while not connected (address=%s)",
                     address,
@@ -283,6 +286,18 @@ class LambdaModbusClient:
                 )
                 if result.isError():
                     self._last_communication = time.monotonic()
+                    code = getattr(result, "exception_code", None)
+                    if isinstance(code, int):
+                        reasons = {
+                            1: "Funktion nicht unterstützt",
+                            2: "Registeradresse nicht verfügbar",
+                            3: "Wert nicht zulässig",
+                            4: "Gerätefehler",
+                            6: "Gerät beschäftigt",
+                        }
+                        self.last_write_error = f"Modbus-Fehler {code}: {reasons.get(code, 'Anfrage abgelehnt')}"
+                    else:
+                        self.last_write_error = "Modbus-Schreibanfrage abgelehnt"
                     _LOGGER.warning(
                         "Modbus write error at address %s: %s",
                         address,
@@ -294,6 +309,7 @@ class LambdaModbusClient:
                 return True
 
             except ModbusException as exc:
+                self.last_write_error = f"Modbus-Verbindungsfehler: {type(exc).__name__}"
                 _LOGGER.warning(
                     "ModbusException writing address %s: %s",
                     address,
@@ -302,6 +318,7 @@ class LambdaModbusClient:
                 self._connected = False
                 return False
             except Exception as exc:  # noqa: BLE001
+                self.last_write_error = f"Schreibfehler: {type(exc).__name__}"
                 _LOGGER.error(
                     "Unexpected error writing address %s: %s",
                     address,

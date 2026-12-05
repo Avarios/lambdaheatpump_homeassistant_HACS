@@ -79,6 +79,7 @@ Einige externe Vorgaberegister sind laut Lambda-Protokoll technisch schreibbar. 
 - Keine Verbindung: Netzwerk, Adresse, Port, aktivierten Modbus-TCP-Zugang und ggf. Firewall prüfen. Der Einrichtungsdialog prüft zunächst die TCP-Verbindung; der erste vollständige Registerabruf erfolgt beim Start der Integration.
 - Integration nicht ladbar: Home Assistant neu starten und unter **Einstellungen → System → Protokolle** nach `lambda_heat_pump` suchen. Home Assistant muss die im Manifest angegebene Abhängigkeit installieren können.
 - Entitäten nicht verfügbar: Modulanzahl und Reihenfolge prüfen. Lehnt die Regelung ein Register mit „Illegal Data Address“ ab, bleiben die betroffenen Entitäten nicht verfügbar; lesbare Register werden weiter aktualisiert. Nach einer Änderung der Regelung die Integration neu laden, um die Adressen erneut zu prüfen. Bei Verbindungsfehlern kann der gesamte Aktualisierungslauf fehlschlagen.
+- Warmwasserstart mit Modbus-Fehler 2: Die Regelung lehnt das Startregister ab. Das ältere, im Repository enthaltene Protokoll dokumentiert den Einmal-Start nicht; das neuere Lambda-Protokoll 1.2 nennt Register 2007. Mit Lambda bzw. dem Fachbetrieb anhand der Regler-Softwareversion klären, ob das Register unterstützt wird. Die Integration verändert die Solltemperatur nicht automatisch als Ersatz.
 - Abweichende Werte: Registerbelegung und Firmwarestand mit der mitgelieferten Lambda-Dokumentation vergleichen. Die Integration wurde nicht mit jeder Anlagen- und Firmwarevariante validiert.
 
 <!-- ha-marketplace:exclude-start -->
