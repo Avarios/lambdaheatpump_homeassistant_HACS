@@ -577,3 +577,15 @@ def test_energy_sensor_requires_both_register_words():
     reg = next(r for r in HEATPUMP_REGISTERS if r.name == "stat_energy_e")
     entity = make_sensor(register_def=reg, data={1020: 1})
     assert not entity.available
+
+
+def test_invalid_temperature_marker_is_unavailable():
+    reg = next(r for r in HEATPUMP_REGISTERS if r.name == "t_eq_out")
+    sensor = make_sensor(register_def=reg, data={1008: 0x8000})
+    assert sensor.native_value is None
+    assert not sensor.available
+
+
+def test_ambient_actual_temperature_is_a_sensor():
+    reg = next(r for r in AMBIENT_REGISTERS if r.name == "ambient_temp_actual")
+    assert _is_sensor_register(reg)

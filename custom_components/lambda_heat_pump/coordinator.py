@@ -30,6 +30,7 @@ from .const import (
     SUBINDEX_EMANAGER,
     HEATPUMP_REGISTERS,
     BOILER_REGISTERS,
+    BOILER_IMMEDIATE_DHW,
     BUFFER_REGISTERS,
     SOLAR_REGISTERS,
     HEATING_CIRCUIT_REGISTERS,
@@ -105,6 +106,7 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
         for subindex in range(num_boilers):
             for reg in BOILER_REGISTERS:
                 addresses.add(calc_register_address(INDEX_BOILER, subindex, reg.number))
+            addresses.add(calc_register_address(INDEX_BOILER, subindex, BOILER_IMMEDIATE_DHW.number))
 
         # Buffers (Index 3, Subindex 0..num_buffers-1)
         num_buffers = self._config.get(CONF_NUM_BUFFERS, 0)
@@ -214,6 +216,10 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
     # ------------------------------------------------------------------
     # RW refresh mechanism (Requirements 3.2, 5.2, 5.3)
     # ------------------------------------------------------------------
+
+    async def async_write_once(self, address: int, value: int) -> bool:
+        """Send a one-shot command without scheduling periodic rewrites."""
+        return await self._client.write_registers(address, [value])
 
     async def async_write_register(self, address: int, value: int) -> bool:
         """Write a register value and store it for periodic refresh if Number 00-49.

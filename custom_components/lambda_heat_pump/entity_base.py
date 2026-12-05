@@ -98,6 +98,9 @@ class LambdaBaseEntity(CoordinatorEntity[LambdaCoordinator]):
             self.coordinator.data is not None
             and self.coordinator.last_update_success
             and (not hasattr(self, "_address") or self._address in self.coordinator.data)
+            and (self._register_def.device_class != "temperature"
+                 or not hasattr(self, "_address")
+                 or self.coordinator.data.get(self._address) != 0x8000)
             and (self._register_def.data_type != "INT32" or not hasattr(self, "_address")
                  or self._address + 1 in self.coordinator.data)
         )

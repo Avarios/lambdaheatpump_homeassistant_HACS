@@ -13,12 +13,12 @@ from pymodbus.simulator import DataType, SimData, SimDevice
 from custom_components.lambda_heat_pump.const import DOMAIN
 from custom_components.lambda_heat_pump.coordinator import LambdaCoordinator
 from custom_components.lambda_heat_pump.modbus_client import LambdaModbusClient
-from custom_components.lambda_heat_pump import binary_sensor, number, select, sensor
+from custom_components.lambda_heat_pump import binary_sensor, button, number, select, sensor
 
 
 async def main():
     server = ModbusTcpServer(
-        SimDevice(1, simdata=SimData(0, count=2000, values=0, datatype=DataType.REGISTERS)),
+        SimDevice(1, simdata=SimData(0, count=2100, values=0, datatype=DataType.REGISTERS)),
         address=("127.0.0.1", 0),
     )
     await server.serve_forever(background=True)
@@ -29,7 +29,7 @@ async def main():
         assert await client.write_registers(1004, [0xFF9C])
         with tempfile.TemporaryDirectory() as path:
             hass = HomeAssistant(path)
-            config = {"num_heatpumps": 1}
+            config = {"num_heatpumps": 1, "num_boilers": 1}
             coordinator = LambdaCoordinator(hass, client, config)
             coordinator.async_set_updated_data(await coordinator._async_update_data())
             hass.data[DOMAIN] = {"test": {"coordinator": coordinator, "client": client}}
@@ -41,11 +41,16 @@ async def main():
             assert temperature.available
             assert temperature.native_value == -1.0
             assert temperature.device_info.manufacturer == "Lambda"
-            for platform in (binary_sensor, number, select):
+            for platform in (binary_sensor, button, number, select):
                 others = []
                 await platform.async_setup_entry(hass, entry, others.extend)
                 assert others
                 assert all(entity.coordinator is coordinator for entity in others)
+                if platform is button:
+                    assert others[0].available
+                    assert await coordinator.async_write_once(2007, 1)
+                    assert await client.read_registers(2007, 1) == [1]
+                    assert 2007 not in coordinator._active_writes
             print(f"Home Assistant + Modbus: {len(entities)} sensors created; temperature {temperature.native_value} °C")
     finally:
         await client.disconnect()

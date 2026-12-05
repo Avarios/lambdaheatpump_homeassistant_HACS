@@ -28,6 +28,7 @@ _make_stub(
     "homeassistant.components",
     "homeassistant.components.sensor",
     "homeassistant.components.binary_sensor",
+    "homeassistant.components.button",
     "homeassistant.components.number",
     "homeassistant.components.select",
 )
@@ -48,6 +49,7 @@ core.callback = lambda f: f  # type: ignore[attr-defined]
 exc = sys.modules["homeassistant.exceptions"]
 exc.HomeAssistantError = Exception
 exc.ConfigEntryNotReady = Exception  # type: ignore[attr-defined]
+sys.modules["homeassistant.components.button"].ButtonEntity = type("ButtonEntity", (), {})
 
 # DeviceInfo stub
 dr = sys.modules["homeassistant.helpers.device_registry"]

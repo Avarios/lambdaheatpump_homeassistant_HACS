@@ -14,10 +14,11 @@ Verbinde deine Lambda-Wärmepumpe über Modbus TCP mit Home Assistant. Die Integ
 - **Wärmepumpe überwachen:** Vor- und Rücklauftemperatur, Temperaturen und Volumenströme der Wärmequelle und Wärmesenke, Betriebs- und Fehlerzustände, Verdichterleistung, Heizleistung, Leistungsaufnahme und COP anzeigen.
 - **Energie erfassen:** Elektrische und thermische Energiezähler der Wärmepumpe als Energie-Entitäten bereitstellen, sofern die Regelung die Register unterstützt.
 - **Anlagenmodule einbinden:** Je nach Konfiguration Wärmepumpen, Heizkreise, Boiler, Pufferspeicher und Solarmodule sowie Umgebungs- und E-Manager-Daten einlesen. Die vorhandenen Module werden bei der Einrichtung ausgewählt.
+- **Warmwasser sofort bereiten:** Pro Boiler steht ein Button zur Verfügung, der den einmaligen Start über Modbus-Register 2007 (bzw. 2107 für Boiler 2) anfordert. Die Regelung muss diese Funktion unterstützen.
 - **Einstellungen ändern:** Je nach Modul ausgewählte Solltemperaturen, Betriebsarten und Anforderungen über Number- und Select-Entitäten setzen. Diese Entitäten schreiben Werte an die Regelung.
 - **Lokal und regelmäßig aktualisieren:** Modbus TCP im lokalen Netzwerk verwenden; das Abfrageintervall ist zwischen 10 und 300 Sekunden einstellbar. Bei einem Verbindungsverlust versucht die Integration, die Verbindung wiederherzustellen.
 
-Welche Werte verfügbar und sinnvoll sind, hängt von den installierten Modulen, der Konfiguration und dem Firmwarestand der Regelung ab. Die Registerbelegung orientiert sich an der Lambda-Modbus-Dokumentation vom 13.02.2025; andere Anlagenvarianten sind nicht garantiert kompatibel.
+Welche Werte verfügbar und sinnvoll sind, hängt von den installierten Modulen, der Konfiguration und dem Firmwarestand der Regelung ab. Die Warmwassertemperaturen oben und unten stammen aus den Boiler-Registern 2002 und 2003. Die Außentemperatur wird nur angezeigt, sofern die Regelung den aktuellen Wert über Register 2 bereitstellt. Eine zuvor angelegte schreibbare Außentemperatur-Entität wird nach dem Update nicht mehr verwendet und kann bei Bedarf in der Entitätenverwaltung entfernt werden. Die Registerbelegung orientiert sich an der Lambda-Modbus-Dokumentation vom 13.02.2025; andere Anlagenvarianten sind nicht garantiert kompatibel.
 
 ## Voraussetzungen
 
@@ -79,5 +80,5 @@ python -m pip install homeassistant==2026.12.0 pymodbus==3.13.1
 python -m integration_tests.smoke
 ```
 
-Der Smoke-Test verbindet einen echten Coordinator und die vier Entitätsplattformen mit einem lokalen Modbus-Simulator. Er ersetzt keinen vollständigen Test der Home-Assistant-Oberfläche oder einer realen Wärmepumpe.
+Der Smoke-Test verbindet einen echten Coordinator und die fünf Entitätsplattformen mit einem lokalen Modbus-Simulator. Er ersetzt keinen vollständigen Test der Home-Assistant-Oberfläche oder einer realen Wärmepumpe.
 <!-- ha-marketplace:exclude-end -->

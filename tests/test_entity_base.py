@@ -163,7 +163,7 @@ class TestName:
     def test_name_boiler(self):
         reg = BOILER_REGISTERS[2]  # label="Actual High Temperature"
         entity = make_entity(MODULE_BOILER, subindex=0, register_def=reg)
-        assert entity._attr_name == "Lambda Boiler 1 Actual High Temperature"
+        assert entity._attr_name == "Lambda Boiler 1 Warmwassertemperatur oben"
 
     def test_name_heating_circuit(self):
         reg = HEATPUMP_REGISTERS[4]
@@ -173,7 +173,7 @@ class TestName:
     def test_name_ambient(self):
         reg = AMBIENT_REGISTERS[2]  # label="Actual Ambient Temperature"
         entity = make_entity(MODULE_AMBIENT, subindex=0, register_def=reg)
-        assert entity._attr_name == "Lambda Ambient 1 Actual Ambient Temperature"
+        assert entity._attr_name == "Lambda Ambient 1 Außentemperatur aktuell"
 
     def test_name_emanager(self):
         reg = HEATPUMP_REGISTERS[0]

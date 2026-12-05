@@ -116,6 +116,10 @@ class LambdaSensor(LambdaBaseEntity, SensorEntity):
 
         reg = self._register_def
 
+        # 0x8000 is used by Lambda controllers for unavailable temperatures.
+        if reg.device_class == "temperature" and raw == 0x8000:
+            return None
+
         # INT32: combine two consecutive 16-bit registers
         if reg.data_type == "INT32":
             high_raw = self.coordinator.data.get(self._address)

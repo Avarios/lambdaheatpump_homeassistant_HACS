@@ -178,9 +178,9 @@ class TestIsNumberRegister:
         reg = next(r for r in BOILER_REGISTERS if r.name == "boiler_max_temp")
         assert _is_number_register(reg) is True
 
-    def test_ambient_temp_actual_is_number(self):
+    def test_ambient_temp_actual_is_not_a_number(self):
         reg = next(r for r in AMBIENT_REGISTERS if r.name == "ambient_temp_actual")
-        assert _is_number_register(reg) is True
+        assert _is_number_register(reg) is False
 
     def test_emanager_actual_power_is_number(self):
         reg = next(r for r in EMANAGER_REGISTERS if r.name == "emanager_actual_power")
@@ -434,13 +434,12 @@ class TestAsyncSetupEntry:
         assert len(entities) == 5
 
     def test_ambient_number_entities_when_enabled(self):
-        # Ambient RW non-enum: ambient_temp_actual(2) = 1
+        # The ambient temperature is exposed as a read-only sensor.
         config = {"num_heatpumps": 0, "num_boilers": 0, "num_buffers": 0,
                   "num_solar": 0, "num_heating_circuits": 0,
                   "enable_ambient": True, "enable_emanager": False}
         entities = run(_run_setup(config))
-        assert len(entities) == 1
-        assert entities[0]._register_def.name == "ambient_temp_actual"
+        assert len(entities) == 0
 
     def test_emanager_number_entities_when_enabled(self):
         # EManager RW non-enum: emanager_actual_power(2) = 1

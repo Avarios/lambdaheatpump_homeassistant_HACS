@@ -27,7 +27,7 @@ CONF_ENABLE_EMANAGER = "enable_emanager"
 CONF_SCAN_INTERVAL = "scan_interval"
 
 # Platforms
-PLATFORMS = ["sensor", "binary_sensor", "number", "select"]
+PLATFORMS = ["sensor", "binary_sensor", "number", "select", "button"]
 
 # Module type identifiers
 MODULE_HEATPUMP = "heatpump"
@@ -255,12 +255,18 @@ HEATPUMP_REGISTERS: list[RegisterDefinition] = [
 BOILER_REGISTERS: list[RegisterDefinition] = [
     RegisterDefinition(0, "boiler_error_number", "Error Number", "RO", "INT16", None, 1, None, None, None, None, None),
     RegisterDefinition(1, "boiler_operating_state", "Operating State", "RO", "UINT16", None, 1, None, None, BOILER_OPERATING_STATE, None, None),
-    RegisterDefinition(2, "boiler_temp_high", "Actual High Temperature", "RO", "INT16", "°C", 0.1, "temperature", "measurement", None, None, None),
-    RegisterDefinition(3, "boiler_temp_low", "Actual Low Temperature", "RO", "INT16", "°C", 0.1, "temperature", "measurement", None, None, None),
+    RegisterDefinition(2, "boiler_temp_high", "Warmwassertemperatur oben", "RO", "INT16", "°C", 0.1, "temperature", "measurement", None, None, None),
+    RegisterDefinition(3, "boiler_temp_low", "Warmwassertemperatur unten", "RO", "INT16", "°C", 0.1, "temperature", "measurement", None, None, None),
     RegisterDefinition(4, "boiler_temp_circulation", "Actual Circulation Temperature", "RO", "INT16", "°C", 0.1, "temperature", "measurement", None, None, None),
     RegisterDefinition(5, "boiler_pump_state", "Actual Circulation Pump State", "RO", "INT16", None, 1, None, None, None, None, None),
     RegisterDefinition(50, "boiler_max_temp", "Set Maximum Boiler Temperature", "RW", "INT16", "°C", 0.1, "temperature", None, None, 25.0, 65.0, 0.1),
 ]
+
+# Command is a button, not a repeatedly refreshed Number entity.
+BOILER_IMMEDIATE_DHW = RegisterDefinition(
+    7, "boiler_immediate_dhw", "Warmwasser sofort bereiten", "RW", "INT16",
+    None, 1, None, None, None, None, None,
+)
 
 BUFFER_REGISTERS: list[RegisterDefinition] = [
     RegisterDefinition(0, "buffer_error_number", "Error Number", "RO", "INT16", None, 1, None, None, None, None, None),
@@ -303,7 +309,7 @@ HEATING_CIRCUIT_REGISTERS: list[RegisterDefinition] = [
 AMBIENT_REGISTERS: list[RegisterDefinition] = [
     RegisterDefinition(0, "ambient_error_number", "Error Number", "RO", "INT16", None, 1, None, None, None, None, None),
     RegisterDefinition(1, "ambient_operating_state", "Operating State", "RO", "UINT16", None, 1, None, None, AMBIENT_OPERATING_STATE, None, None),
-    RegisterDefinition(2, "ambient_temp_actual", "Actual Ambient Temperature", "RW", "INT16", "°C", 0.1, "temperature", "measurement", None, -50.0, 80.0, 0.1),
+    RegisterDefinition(2, "ambient_temp_actual", "Außentemperatur aktuell", "RO", "INT16", "°C", 0.1, "temperature", "measurement", None, None, None),
     RegisterDefinition(3, "ambient_temp_avg_1h", "Average Ambient Temperature 1h", "RO", "INT16", "°C", 0.1, "temperature", "measurement", None, None, None),
     RegisterDefinition(4, "ambient_temp_calculated", "Calculated Ambient Temperature", "RO", "INT16", "°C", 0.1, "temperature", "measurement", None, None, None),
 ]
