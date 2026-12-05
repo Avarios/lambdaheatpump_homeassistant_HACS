@@ -76,6 +76,10 @@ Einige externe Vorgaberegister sind laut Lambda-Protokoll technisch schreibbar. 
 <!-- ha-marketplace:exclude-start -->
 ## Entwicklung und Tests
 
+### Versionen veröffentlichen
+
+Die Version in `custom_components/lambda_heat_pump/manifest.json` folgt dem Format `MAJOR.MINOR.PATCH`, zum Beispiel `1.0.6`. Für jede veröffentlichte Version wird ein GitHub-Release mit demselben Tag erstellt. Erst das veröffentlichte Release – nicht allein ein Git-Tag oder ein Commit – stellt dem Marketplace eine auswählbare Versionsnummer bereit. Änderungen am `main`-Branch erscheinen nach dem ersten Release erst mit einem neuen Release als stabiles Update.
+
 Python 3.14 verwenden, eine virtuelle Umgebung erstellen und die Testabhängigkeiten installieren:
 
 ```bash
