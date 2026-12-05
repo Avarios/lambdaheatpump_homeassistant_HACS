@@ -589,3 +589,14 @@ def test_invalid_temperature_marker_is_unavailable():
 def test_ambient_actual_temperature_is_a_sensor():
     reg = next(r for r in AMBIENT_REGISTERS if r.name == "ambient_temp_actual")
     assert _is_sensor_register(reg)
+
+
+def test_request_types_are_read_only_sensors():
+    from custom_components.lambda_heat_pump.const import BUFFER_REGISTERS, INDEX_BUFFER, MODULE_BUFFER
+    hp = next(r for r in HEATPUMP_REGISTERS if r.name == "request_type")
+    buffer = next(r for r in BUFFER_REGISTERS if r.name == "buffer_request_type")
+    assert _is_sensor_register(hp) and _is_sensor_register(buffer)
+    hp_sensor = make_sensor(register_def=hp, data={1015: 2})
+    assert hp_sensor.native_value == "CENTRAL HEATING"
+    buffer_sensor = make_sensor(module_type=MODULE_BUFFER, module_index=INDEX_BUFFER, register_def=buffer, data={3005: 0xFFFF})
+    assert buffer_sensor.native_value == "INVALID REQUEST"

@@ -41,6 +41,7 @@ from .const import (
     AMBIENT_REGISTERS,
     EMANAGER_REGISTERS,
     RegisterDefinition,
+    READ_ONLY_REQUEST_REGISTERS,
     calc_register_address,
 )
 from .coordinator import LambdaCoordinator
@@ -51,7 +52,7 @@ _LOGGER = logging.getLogger(__name__)
 
 def _is_select_register(reg: RegisterDefinition) -> bool:
     """Return True if this RW register should be a Select entity (enum)."""
-    return reg.access == "RW" and reg.options is not None
+    return reg.access == "RW" and reg.options is not None and reg.name not in READ_ONLY_REQUEST_REGISTERS
 
 
 def _to_uint16(value: int) -> int:
@@ -88,7 +89,10 @@ class LambdaSelect(LambdaBaseEntity, SelectEntity):
         self._address = calc_register_address(module_index, subindex, register_def.number)
 
         # Build the list of option strings from the enum dict
-        self._attr_options = list(register_def.options.values())  # type: ignore[union-attr]
+        self._attr_options = [
+            value for key, value in register_def.options.items()  # type: ignore[union-attr]
+            if register_def.name != "hc_operating_mode" or key not in (1, 7)
+        ]
 
     @property
     def current_option(self) -> str | None:
@@ -106,11 +110,18 @@ class LambdaSelect(LambdaBaseEntity, SelectEntity):
             raw = raw - 65536
 
         # Map raw value to string; fall back to str(raw) for unknown values
-        return reg.options.get(raw, str(raw))  # type: ignore[union-attr]
+        option = reg.options.get(raw, str(raw))  # type: ignore[union-attr]
+        if reg.name == "hc_operating_mode" and option not in self._attr_options:
+            return None
+        return option
 
     async def async_select_option(self, option: str) -> None:
         """Select an option by string, reverse-mapping to raw int and writing."""
         reg = self._register_def
+        if reg.name in READ_ONLY_REQUEST_REGISTERS:
+            raise HomeAssistantError("Der Anforderungstyp ist ein schreibgeschützter Status")
+        if reg.name == "hc_operating_mode" and option not in self._attr_options:
+            raise HomeAssistantError("Dieser Heizkreis-Betriebsmodus ist nur lesbar")
 
         # Reverse-lookup: find the raw int key for the given option string
         raw: int | None = None
@@ -166,7 +177,7 @@ async def async_setup_entry(
                     )
                 )
 
-    # Heat pumps — request_type (Register 15, RW, INT16, HP_REQUEST_TYPE)
+    # Heat-pump request type is exposed as a sensor, not a selector.
     num_hp = config.get(CONF_NUM_HEATPUMPS, 0)
     for subindex in range(num_hp):
         add_selects(MODULE_HEATPUMP, INDEX_HEATPUMP, subindex, HEATPUMP_REGISTERS)
@@ -176,7 +187,7 @@ async def async_setup_entry(
     for subindex in range(num_boilers):
         add_selects(MODULE_BOILER, INDEX_BOILER, subindex, BOILER_REGISTERS)
 
-    # Buffers — buffer_request_type (Register 05, RW, INT16, BUFFER_REQUEST_TYPE)
+    # Buffer request type is exposed as a sensor, not a selector.
     num_buffers = config.get(CONF_NUM_BUFFERS, 0)
     for subindex in range(num_buffers):
         add_selects(MODULE_BUFFER, INDEX_BUFFER, subindex, BUFFER_REGISTERS)

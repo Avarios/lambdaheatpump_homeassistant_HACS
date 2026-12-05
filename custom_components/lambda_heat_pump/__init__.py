@@ -13,6 +13,19 @@ from .const import DOMAIN, PLATFORMS
 _LOGGER = logging.getLogger(__name__)
 
 
+def _remove_obsolete_request_selects(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove old writable request entities after their replacement by sensors."""
+    from homeassistant.helpers import entity_registry as er
+
+    registry = er.async_get(hass)
+    for module, number in (("heatpump", 15), ("buffer", 5)):
+        for subindex in range(5):
+            unique_id = f"{entry.entry_id}_{module}_{subindex}_{number}"
+            entity_id = registry.async_get_entity_id("select", DOMAIN, unique_id)
+            if entity_id is not None:
+                registry.async_remove(entity_id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Lambda Heat Pump from a config entry."""
     from .modbus_client import LambdaModbusClient
@@ -45,6 +58,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     }
 
     try:
+        _remove_obsolete_request_selects(hass, entry)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except BaseException:
         hass.data[DOMAIN].pop(entry.entry_id, None)

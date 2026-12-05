@@ -25,6 +25,7 @@ _make_stub(
     "homeassistant.helpers",
     "homeassistant.helpers.update_coordinator",
     "homeassistant.helpers.device_registry",
+    "homeassistant.helpers.entity_registry",
     "homeassistant.components",
     "homeassistant.components.sensor",
     "homeassistant.components.binary_sensor",
@@ -62,3 +63,7 @@ class _DeviceInfo(dict):
 
 
 dr.DeviceInfo = _DeviceInfo  # type: ignore[attr-defined]
+
+from unittest.mock import MagicMock
+sys.modules["homeassistant.helpers.entity_registry"].async_get = MagicMock()
+sys.modules["homeassistant.helpers.entity_registry"].async_get.return_value.async_get_entity_id.return_value = None

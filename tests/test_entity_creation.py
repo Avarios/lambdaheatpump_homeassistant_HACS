@@ -274,8 +274,8 @@ class TestModuleEntityCounts:
     def test_solar_total_is_7(self):
         assert SOLAR_TOTAL == 7, f"Expected 7 solar entities, got {SOLAR_TOTAL}"
 
-    def test_hc_total_is_11(self):
-        assert HC_TOTAL == 11, f"Expected 11 HC entities, got {HC_TOTAL}"
+    def test_hc_total_includes_operating_mode_status(self):
+        assert HC_TOTAL == 12, f"Expected 12 HC entities, got {HC_TOTAL}"
 
     def test_ambient_total_is_5(self):
         assert AMBIENT_TOTAL == 5, f"Expected 5 ambient entities, got {AMBIENT_TOTAL}"

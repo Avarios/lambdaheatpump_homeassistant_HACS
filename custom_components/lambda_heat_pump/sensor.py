@@ -41,6 +41,7 @@ from .const import (
     AMBIENT_REGISTERS,
     EMANAGER_REGISTERS,
     RegisterDefinition,
+    READ_ONLY_REQUEST_REGISTERS,
     calc_register_address,
 )
 from .coordinator import LambdaCoordinator
@@ -54,7 +55,7 @@ _BINARY_REGISTER_NAMES = {"relay_2nd_stage", "boiler_pump_state"}
 
 def _is_sensor_register(reg: RegisterDefinition) -> bool:
     """Return True if this RO register should be a sensor (not binary_sensor)."""
-    return reg.access == "RO" and reg.name not in _BINARY_REGISTER_NAMES
+    return (reg.access == "RO" or reg.name in READ_ONLY_REQUEST_REGISTERS or reg.name == "hc_operating_mode") and reg.name not in _BINARY_REGISTER_NAMES
 
 
 def _combine_int32(high: int, low: int) -> int:
@@ -93,6 +94,9 @@ class LambdaSensor(LambdaBaseEntity, SensorEntity):
             register_def: The RegisterDefinition for this sensor.
         """
         super().__init__(coordinator, config_entry_id, module_type, subindex, register_def)
+        if register_def.name == "hc_operating_mode":
+            self._attr_unique_id += "_status"
+            self._attr_name += " Status"
         self._module_index = module_index
         self._address = calc_register_address(module_index, subindex, register_def.number)
 

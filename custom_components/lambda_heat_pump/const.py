@@ -5,6 +5,10 @@ from dataclasses import dataclass, field
 
 DOMAIN = "lambda_heat_pump"
 
+# These request registers describe external controller input, not a local
+# operating-mode selector.  Expose them as observations only.
+READ_ONLY_REQUEST_REGISTERS = frozenset({"request_type", "buffer_request_type"})
+
 # Default configuration values
 DEFAULT_PORT = 502
 DEFAULT_SCAN_INTERVAL = 30

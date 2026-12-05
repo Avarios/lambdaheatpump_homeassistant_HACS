@@ -436,3 +436,19 @@ def test_first_refresh_failure_closes_connection():
             asyncio.run(async_setup_entry(hass, entry))
         client.disconnect.assert_awaited_once()
     assert entry.entry_id not in hass.data.get(DOMAIN, {})
+
+
+def test_legacy_request_selects_are_removed_without_touching_other_entities():
+    from custom_components.lambda_heat_pump import _remove_obsolete_request_selects
+    from homeassistant.helpers import entity_registry as er
+    from unittest.mock import patch
+
+    registry = MagicMock()
+    registry.async_get_entity_id.side_effect = lambda domain, platform, unique_id: (
+        "select.old_request" if unique_id == "test_entry_id_buffer_0_5" else None
+    )
+    entry = _make_entry()
+    with patch.object(er, "async_get", return_value=registry):
+        _remove_obsolete_request_selects(_make_hass(), entry)
+    registry.async_remove.assert_called_once_with("select.old_request")
+    assert registry.async_get_entity_id.call_count == 10

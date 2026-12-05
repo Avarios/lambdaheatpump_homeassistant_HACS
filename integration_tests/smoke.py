@@ -18,7 +18,7 @@ from custom_components.lambda_heat_pump import binary_sensor, button, number, se
 
 async def main():
     server = ModbusTcpServer(
-        SimDevice(1, simdata=SimData(0, count=2100, values=0, datatype=DataType.REGISTERS)),
+        SimDevice(1, simdata=SimData(0, count=5200, values=0, datatype=DataType.REGISTERS)),
         address=("127.0.0.1", 0),
     )
     await server.serve_forever(background=True)
@@ -29,7 +29,7 @@ async def main():
         assert await client.write_registers(1004, [0xFF9C])
         with tempfile.TemporaryDirectory() as path:
             hass = HomeAssistant(path)
-            config = {"num_heatpumps": 1, "num_boilers": 1}
+            config = {"num_heatpumps": 1, "num_boilers": 1, "num_buffers": 1, "num_heating_circuits": 1}
             coordinator = LambdaCoordinator(hass, client, config)
             coordinator.async_set_updated_data(await coordinator._async_update_data())
             hass.data[DOMAIN] = {"test": {"coordinator": coordinator, "client": client}}
