@@ -7,7 +7,13 @@ DOMAIN = "lambda_heat_pump"
 
 # These request registers describe external controller input, not a local
 # operating-mode selector.  Expose them as observations only.
-READ_ONLY_REQUEST_REGISTERS = frozenset({"request_type", "buffer_request_type"})
+READ_ONLY_REQUEST_REGISTERS = frozenset({
+    "request_type", "request_flow_temp", "request_return_temp", "request_temp_diff",
+    "buffer_request_type", "buffer_modbus_temp_high", "buffer_request_flow_temp",
+    "buffer_request_return_temp", "buffer_request_temp_diff", "buffer_request_capacity",
+    "hc_room_temp", "hc_setpoint_flow_temp", "hc_operating_mode", "emanager_actual_power",
+})
+HIDDEN_REGISTER_NAMES = frozenset({"request_password"})
 
 # Default configuration values
 DEFAULT_PORT = 502

@@ -26,6 +26,28 @@ def _remove_obsolete_request_selects(hass: HomeAssistant, entry: ConfigEntry) ->
                 registry.async_remove(entity_id)
 
 
+def _remove_obsolete_controls(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove controls replaced by read-only observations for this entry."""
+    from homeassistant.helpers import entity_registry as er
+
+    registry = er.async_get(hass)
+    targets = (
+        ("select", "heating_circuit", 12, (6,)),
+        ("number", "heatpump", 5, (14, 16, 17, 18)),
+        ("number", "buffer", 5, (4, 6, 7, 8, 9)),
+        ("number", "heating_circuit", 12, (4, 5)),
+        ("number", "ambient", 1, (2,)),
+        ("number", "emanager", 1, (2,)),
+    )
+    for domain, module, count, numbers in targets:
+        for subindex in range(count):
+            for number in numbers:
+                unique_id = f"{entry.entry_id}_{module}_{subindex}_{number}"
+                entity_id = registry.async_get_entity_id(domain, DOMAIN, unique_id)
+                if entity_id is not None:
+                    registry.async_remove(entity_id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Lambda Heat Pump from a config entry."""
     from .modbus_client import LambdaModbusClient
@@ -59,6 +81,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     try:
         _remove_obsolete_request_selects(hass, entry)
+        _remove_obsolete_controls(hass, entry)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except BaseException:
         hass.data[DOMAIN].pop(entry.entry_id, None)

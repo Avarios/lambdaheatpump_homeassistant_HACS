@@ -452,3 +452,23 @@ def test_legacy_request_selects_are_removed_without_touching_other_entities():
         _remove_obsolete_request_selects(_make_hass(), entry)
     registry.async_remove.assert_called_once_with("select.old_request")
     assert registry.async_get_entity_id.call_count == 10
+
+
+def test_obsolete_controls_migration_is_scoped_to_entry():
+    from custom_components.lambda_heat_pump import _remove_obsolete_controls
+    from homeassistant.helpers import entity_registry as er
+    from unittest.mock import patch
+
+    registry = MagicMock()
+    stale = {
+        "test_entry_id_heating_circuit_0_6": "select.old_mode",
+        "test_entry_id_buffer_0_6": "number.old_buffer_input",
+    }
+    registry.async_get_entity_id.side_effect = lambda domain, platform, unique_id: stale.get(unique_id)
+    with patch.object(er, "async_get", return_value=registry):
+        _remove_obsolete_controls(_make_hass(), _make_entry())
+    removed = {call.args[0] for call in registry.async_remove.call_args_list}
+    assert removed == {"select.old_mode", "number.old_buffer_input"}
+    unique_ids = [call.args[2] for call in registry.async_get_entity_id.call_args_list]
+    assert "test_entry_id_boiler_0_50" not in unique_ids
+    assert all(value.startswith("test_entry_id_") for value in unique_ids)

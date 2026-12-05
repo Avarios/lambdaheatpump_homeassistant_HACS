@@ -17,11 +17,11 @@ Verbinde deine Lambda-Wärmepumpe über Modbus TCP mit Home Assistant. Die Integ
 - **Energie erfassen:** Elektrische und thermische Energiezähler der Wärmepumpe als Energie-Entitäten bereitstellen, sofern die Regelung die Register unterstützt.
 - **Anlagenmodule einbinden:** Je nach Konfiguration Wärmepumpen, Heizkreise, Boiler, Pufferspeicher und Solarmodule sowie Umgebungs- und E-Manager-Daten einlesen. Die vorhandenen Module werden bei der Einrichtung ausgewählt.
 - **Warmwasser jetzt aufheizen:** Pro Boiler steht ein Button zur Verfügung, der den einmaligen Start über Modbus-Register 2007 (bzw. 2107 für Boiler 2) anfordert. Der Button wird angezeigt, wenn der Boiler erreichbar ist; die Regelung muss den Schreibbefehl unterstützen. Lehnt sie ihn ab, zeigt Home Assistant einen Fehler.
-- **Einstellungen ändern:** Je nach Modul ausgewählte Solltemperaturen, Betriebsarten und Anforderungen über Number- und Select-Entitäten setzen. Diese Entitäten schreiben Werte an die Regelung.
-- **Anforderungstypen anzeigen:** Die Anforderungstypen von Wärmepumpe und Puffer werden als Statussensoren angezeigt und können in dieser Integration nicht über ein Dropdown geändert werden. Beim Heizkreis sind die Betriebsmodi „Manuell“ und „Estrichprogramm“ nur lesbar; die übrigen dokumentierten Modi können ausgewählt werden.
+- **Einstellungen ändern:** Unterstützte Solltemperaturen und Heizkurven-Offsets über Number-Entitäten setzen. Diese Entitäten schreiben Werte an die Regelung.
+- **Status anzeigen:** Betriebszustände und Anforderungstypen, einschließlich des Heizkreis-Betriebsmodus, werden als Sensoren angezeigt. Sie sind in dieser Integration nicht veränderbar.
 - **Lokal und regelmäßig aktualisieren:** Modbus TCP im lokalen Netzwerk verwenden; das Abfrageintervall ist zwischen 10 und 300 Sekunden einstellbar. Bei einem Verbindungsverlust versucht die Integration, die Verbindung wiederherzustellen.
 
-Welche Werte verfügbar und sinnvoll sind, hängt von den installierten Modulen, der Konfiguration und dem Firmwarestand der Regelung ab. Die Warmwassertemperaturen oben und unten stammen aus den Boiler-Registern 2002 und 2003. Die Außentemperatur wird nur angezeigt, sofern die Regelung den aktuellen Wert über Register 2 bereitstellt. Eine zuvor angelegte schreibbare Außentemperatur-Entität wird nach dem Update nicht mehr verwendet und kann bei Bedarf in der Entitätenverwaltung entfernt werden. Die Registerbelegung orientiert sich an der Lambda-Modbus-Dokumentation vom 13.02.2025; andere Anlagenvarianten sind nicht garantiert kompatibel.
+Welche Werte verfügbar und sinnvoll sind, hängt von den installierten Modulen, der Konfiguration und dem Firmwarestand der Regelung ab. Die Warmwassertemperaturen oben und unten stammen aus den Boiler-Registern 2002 und 2003. Die Außentemperatur wird nur angezeigt, sofern die Regelung den aktuellen Wert über Register 2 bereitstellt. Eine zuvor angelegte schreibbare Außentemperatur-Entität wird nach dem Update nicht mehr verwendet und kann bei Bedarf in der Entitätenverwaltung entfernt werden. Die Zuordnung berücksichtigt das Lambda-Modbusprotokoll 1.2 sowie ältere Registerdefinitionen; andere Firmwarestände und Anlagenvarianten sind nicht garantiert kompatibel.
 
 ## Voraussetzungen
 
@@ -51,9 +51,20 @@ Den gesamten Ordner `custom_components/lambda_heat_pump` nach `<Home-Assistant-K
 
 Die Integration erzeugt Geräte und Entitäten anhand der gewählten Module. Sie liest unter anderem Temperaturen, Betriebszustände, Leistung, COP und Energiezähler, soweit die jeweilige Regelung die definierten Register bereitstellt. Nicht alle Anlagen besitzen alle Module oder unterstützen alle Register. Adresse und Port werden über **Neu konfigurieren** geändert; Modulanzahlen und Abfrageintervall über die Integrationsoptionen. Die Werte werden standardmäßig alle 30 Sekunden aktualisiert; ein Intervall von 10 bis 300 Sekunden ist einstellbar. Bei einem Verbindungsverlust werden Daten vorübergehend als nicht verfügbar markiert und die Verbindung erneut aufgebaut.
 
-**Schreibzugriffe:** Number- und Select-Entitäten können Einstellungen und Anforderungen an die Regelung schreiben. Datenpunkte 00–49 werden nach erfolgreichem Schreiben alle vier Minuten erneut geschrieben, solange die Integration läuft; die Regelung setzt diese laut Dokumentation nach fünf Minuten ohne Aktualisierung zurück. Werte ab 50 werden dauerhaft in der Regelung gespeichert. Nach einem Neustart werden die temporären Schreibwerte nicht wiederhergestellt. Einstellungen nur vornehmen, wenn ihre Bedeutung und die Konfiguration der Anlage bekannt sind. Das Freigabepasswort ist ebenfalls als schreibbare Entität verfügbar; keine Zugangsdaten veröffentlichen.
+**Anzeigen und Bedienen:** Die Integration bietet bewusst nur die folgenden direkten Bedienelemente an. Die Verfügbarkeit hängt von Firmware und Ausstattung ab.
 
-Beim Update auf 1.0.5 werden die bisherigen Select-Entitäten für die Anforderungstypen entfernt und durch Sensoren ersetzt. Dashboards und Automationen, die diese Select-Entitäten verwenden, müssen auf die neuen Sensoren angepasst werden.
+| Modul | Anzeige | Veränderbar |
+| --- | --- | --- |
+| Wärmepumpe | Betriebs- und Fehlerzustände, Temperaturen, Leistung, COP, Energie sowie gegebenenfalls ältere Anforderungsregister | Keine direkten Anforderungswerte oder Passwörter |
+| Warmwasser | Betriebszustand, Fehler, Temperaturen, Zirkulationszustand | Warmwasser-Solltemperatur und Button für sofortige Bereitung |
+| Puffer | Betriebszustand, Temperaturen und externe Anforderungsvorgaben | Puffer-Maximaltemperatur |
+| Heizkreis | Betriebszustand und -modus, Temperaturen sowie externe Vorgaben | Heizkurven-Offset und Raum-Solltemperaturen für Heizen und Kühlen |
+| Solar | Betriebszustand, Fehler und Temperaturen | Maximale Speicher- und Umschalttemperatur |
+| Außentemperatur / E-Manager | Zustände, Temperaturen und Leistungswerte | Keine direkten Eingaben |
+
+Einige externe Vorgaberegister sind laut Lambda-Protokoll technisch schreibbar. Sie dienen jedoch der externen Steuerung und sind hier bewusst nur als Anzeige umgesetzt. Insbesondere müssen Pufferregister 06–08 laut Hersteller gemeinsam beschrieben werden; einzelne Schreibfelder wären dafür ungeeignet. Das neuere Lambda-Protokoll bezeichnet die früheren Wärmepumpen-Register 14–18 als nicht definiert. Aus Kompatibilitätsgründen werden 15–18, soweit lesbar, nur angezeigt; das frühere Passwortregister 14 wird nicht mehr verwendet.
+
+**Update auf 1.0.6:** Nicht mehr unterstützte Select- und Number-Entitäten werden entfernt und gegebenenfalls durch Sensoren ersetzt. Dashboards und Automationen, die die alten Entitäten verwenden, müssen angepasst werden. Der Warmwasser-Button und die oben genannten Sollwerte bleiben erhalten.
 
 ## Fehlerbehebung
 

@@ -42,6 +42,8 @@ from .const import (
     AMBIENT_REGISTERS,
     EMANAGER_REGISTERS,
     RegisterDefinition,
+    READ_ONLY_REQUEST_REGISTERS,
+    HIDDEN_REGISTER_NAMES,
     calc_register_address,
 )
 from .coordinator import LambdaCoordinator
@@ -52,7 +54,8 @@ _LOGGER = logging.getLogger(__name__)
 
 def _is_number_register(reg: RegisterDefinition) -> bool:
     """Return True if this RW register should be a Number entity (not Select/enum)."""
-    return reg.access == "RW" and reg.options is None
+    return (reg.access == "RW" and reg.options is None
+            and reg.name not in READ_ONLY_REQUEST_REGISTERS | HIDDEN_REGISTER_NAMES)
 
 
 def _to_uint16(value: int) -> int:
@@ -127,6 +130,9 @@ class LambdaNumber(LambdaBaseEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Set the number value, converting to raw and writing via coordinator."""
         reg = self._register_def
+
+        if reg.name in READ_ONLY_REQUEST_REGISTERS | HIDDEN_REGISTER_NAMES:
+            raise HomeAssistantError("Dieser Datenpunkt ist nur lesbar")
 
         # Validate range before writing
         if reg.min_value is not None and value < reg.min_value:

@@ -162,9 +162,10 @@ def run(coro):
 # ---------------------------------------------------------------------------
 
 class TestIsNumberRegister:
-    def test_rw_non_enum_is_number(self):
+    def test_external_flow_setpoint_is_not_a_number(self):
         reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_flow_temp")
-        assert _is_number_register(reg) is True
+        assert not _is_number_register(reg)
+
 
     def test_rw_enum_is_not_number(self):
         reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_type")
@@ -182,9 +183,10 @@ class TestIsNumberRegister:
         reg = next(r for r in AMBIENT_REGISTERS if r.name == "ambient_temp_actual")
         assert _is_number_register(reg) is False
 
-    def test_emanager_actual_power_is_number(self):
+    def test_emanager_actual_power_is_read_only(self):
         reg = next(r for r in EMANAGER_REGISTERS if r.name == "emanager_actual_power")
-        assert _is_number_register(reg) is True
+        assert not _is_number_register(reg)
+
 
 
 class TestToUint16:
@@ -302,39 +304,44 @@ class TestAttributes:
 
 class TestAsyncSetNativeValue:
     def test_writes_correct_raw_value(self):
-        reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_flow_temp")
-        addr = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
-        entity = make_number(register_def=reg, data={addr: 0})
+        reg = next(r for r in BOILER_REGISTERS if r.name == "boiler_max_temp")
+        addr = calc_register_address(INDEX_BOILER, 0, reg.number)
+        entity = make_number(module_type=MODULE_BOILER, module_index=INDEX_BOILER, register_def=reg, data={addr: 500})
         run(entity.async_set_native_value(45.0))
         entity.coordinator.async_write_register.assert_called_once_with(addr, 450)
 
+
     def test_rejects_value_below_min(self):
-        reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_flow_temp")
-        addr = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
-        entity = make_number(register_def=reg, data={addr: 0})
-        run(entity.async_set_native_value(-1.0))
+        reg = next(r for r in BOILER_REGISTERS if r.name == "boiler_max_temp")
+        addr = calc_register_address(INDEX_BOILER, 0, reg.number)
+        entity = make_number(module_type=MODULE_BOILER, module_index=INDEX_BOILER, register_def=reg, data={addr: 500})
+        run(entity.async_set_native_value(24.0))
         entity.coordinator.async_write_register.assert_not_called()
+
 
     def test_rejects_value_above_max(self):
-        reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_flow_temp")
-        addr = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
-        entity = make_number(register_def=reg, data={addr: 0})
-        run(entity.async_set_native_value(100.0))
+        reg = next(r for r in BOILER_REGISTERS if r.name == "boiler_max_temp")
+        addr = calc_register_address(INDEX_BOILER, 0, reg.number)
+        entity = make_number(module_type=MODULE_BOILER, module_index=INDEX_BOILER, register_def=reg, data={addr: 500})
+        run(entity.async_set_native_value(66.0))
         entity.coordinator.async_write_register.assert_not_called()
 
+
     def test_accepts_boundary_min_value(self):
-        reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_flow_temp")
-        addr = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
-        entity = make_number(register_def=reg, data={addr: 0})
-        run(entity.async_set_native_value(0.0))
-        entity.coordinator.async_write_register.assert_called_once_with(addr, 0)
+        reg = next(r for r in BOILER_REGISTERS if r.name == "boiler_max_temp")
+        addr = calc_register_address(INDEX_BOILER, 0, reg.number)
+        entity = make_number(module_type=MODULE_BOILER, module_index=INDEX_BOILER, register_def=reg, data={addr: 500})
+        run(entity.async_set_native_value(25.0))
+        entity.coordinator.async_write_register.assert_called_once_with(addr, 250)
+
 
     def test_accepts_boundary_max_value(self):
-        reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_flow_temp")
-        addr = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
-        entity = make_number(register_def=reg, data={addr: 0})
-        run(entity.async_set_native_value(70.0))
-        entity.coordinator.async_write_register.assert_called_once_with(addr, 700)
+        reg = next(r for r in BOILER_REGISTERS if r.name == "boiler_max_temp")
+        addr = calc_register_address(INDEX_BOILER, 0, reg.number)
+        entity = make_number(module_type=MODULE_BOILER, module_index=INDEX_BOILER, register_def=reg, data={addr: 500})
+        run(entity.async_set_native_value(65.0))
+        entity.coordinator.async_write_register.assert_called_once_with(addr, 650)
+
 
     def test_negative_int16_converted_to_uint16(self):
         reg = next(r for r in HEATING_CIRCUIT_REGISTERS if r.name == "hc_offset_flow_temp")
@@ -349,13 +356,13 @@ class TestAsyncSetNativeValue:
         run(entity.async_set_native_value(-5.0))
         entity.coordinator.async_write_register.assert_called_once_with(addr, 65486)
 
-    def test_no_min_max_allows_any_value(self):
-        # request_password has no min/max
+    def test_read_only_password_rejects_write(self):
         reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_password")
-        addr = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
-        entity = make_number(register_def=reg, data={addr: 0})
-        run(entity.async_set_native_value(9999.0))
-        entity.coordinator.async_write_register.assert_called_once_with(addr, 9999)
+        entity = make_number(register_def=reg, data={})
+        with pytest.raises(Exception, match="nur lesbar"):
+            run(entity.async_set_native_value(9999.0))
+        entity.coordinator.async_write_register.assert_not_called()
+
 
 
 # ---------------------------------------------------------------------------
@@ -388,13 +395,9 @@ async def _run_setup(config: dict) -> list[LambdaNumber]:
 
 class TestAsyncSetupEntry:
     def test_single_heatpump_number_entities(self):
-        # HP RW non-enum: request_password(14), request_flow_temp(16),
-        #                 request_return_temp(17), request_temp_diff(18) = 4
-        config = {"num_heatpumps": 1, "num_boilers": 0, "num_buffers": 0,
-                  "num_solar": 0, "num_heating_circuits": 0,
-                  "enable_ambient": False, "enable_emanager": False}
-        entities = run(_run_setup(config))
-        assert len(entities) == 4
+        entities = run(_run_setup({"num_heatpumps": 1}))
+        assert len(entities) == 0
+
 
     def test_single_boiler_number_entities(self):
         # Boiler RW non-enum: boiler_max_temp(50) = 1
@@ -405,15 +408,9 @@ class TestAsyncSetupEntry:
         assert len(entities) == 1
 
     def test_single_buffer_number_entities(self):
-        # Buffer RW non-enum: buffer_modbus_temp_high(4), buffer_request_flow_temp(6),
-        #   buffer_request_return_temp(7), buffer_request_temp_diff(8),
-        #   buffer_request_capacity(9), buffer_max_temp(50) = 6
-        # buffer_request_type(5) is enum → excluded
-        config = {"num_heatpumps": 0, "num_boilers": 0, "num_buffers": 1,
-                  "num_solar": 0, "num_heating_circuits": 0,
-                  "enable_ambient": False, "enable_emanager": False}
-        entities = run(_run_setup(config))
-        assert len(entities) == 6
+        entities = run(_run_setup({"num_buffers": 1}))
+        assert len(entities) == 1
+
 
     def test_single_solar_number_entities(self):
         # Solar RW non-enum: solar_max_buffer_temp(50), solar_buffer_changeover_temp(51) = 2
@@ -424,14 +421,9 @@ class TestAsyncSetupEntry:
         assert len(entities) == 2
 
     def test_single_heating_circuit_number_entities(self):
-        # HC RW non-enum: hc_room_temp(4), hc_setpoint_flow_temp(5),
-        #   hc_offset_flow_temp(50), hc_setpoint_room_heating(51), hc_setpoint_room_cooling(52) = 5
-        # hc_operating_mode(6) is enum → excluded
-        config = {"num_heatpumps": 0, "num_boilers": 0, "num_buffers": 0,
-                  "num_solar": 0, "num_heating_circuits": 1,
-                  "enable_ambient": False, "enable_emanager": False}
-        entities = run(_run_setup(config))
-        assert len(entities) == 5
+        entities = run(_run_setup({"num_heating_circuits": 1}))
+        assert len(entities) == 3
+
 
     def test_ambient_number_entities_when_enabled(self):
         # The ambient temperature is exposed as a read-only sensor.
@@ -442,13 +434,9 @@ class TestAsyncSetupEntry:
         assert len(entities) == 0
 
     def test_emanager_number_entities_when_enabled(self):
-        # EManager RW non-enum: emanager_actual_power(2) = 1
-        config = {"num_heatpumps": 0, "num_boilers": 0, "num_buffers": 0,
-                  "num_solar": 0, "num_heating_circuits": 0,
-                  "enable_ambient": False, "enable_emanager": True}
-        entities = run(_run_setup(config))
-        assert len(entities) == 1
-        assert entities[0]._register_def.name == "emanager_actual_power"
+        entities = run(_run_setup({"enable_emanager": True}))
+        assert len(entities) == 0
+
 
     def test_no_entities_when_all_disabled(self):
         config = {"num_heatpumps": 0, "num_boilers": 0, "num_buffers": 0,
@@ -481,20 +469,15 @@ class TestAsyncSetupEntry:
         assert len(ids) == len(set(ids)), "Duplicate unique IDs found"
 
     def test_heatpump_entity_correct_address(self):
-        reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_flow_temp")
-        config = {"num_heatpumps": 1, "num_boilers": 0, "num_buffers": 0,
-                  "num_solar": 0, "num_heating_circuits": 0,
-                  "enable_ambient": False, "enable_emanager": False}
-        entities = run(_run_setup(config))
-        flow_temp_entities = [e for e in entities if e._register_def.name == "request_flow_temp"]
-        assert len(flow_temp_entities) == 1
-        assert flow_temp_entities[0]._address == calc_register_address(INDEX_HEATPUMP, 0, reg.number)
+        entities = run(_run_setup({"num_heatpumps": 1}))
+        assert len(entities) == 0
+
 
 
 def test_failed_write_is_reported():
     from homeassistant.exceptions import HomeAssistantError
-    reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_flow_temp")
-    entity = make_number(register_def=reg, data={})
+    reg = next(r for r in BOILER_REGISTERS if r.name == "boiler_max_temp")
+    entity = make_number(module_type=MODULE_BOILER, module_index=INDEX_BOILER, register_def=reg, data={})
     entity.coordinator.async_write_register.return_value = False
     with pytest.raises(HomeAssistantError):
         run(entity.async_set_native_value(40.0))

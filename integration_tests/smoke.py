@@ -44,7 +44,10 @@ async def main():
             for platform in (binary_sensor, button, number, select):
                 others = []
                 await platform.async_setup_entry(hass, entry, others.extend)
-                assert others
+                if platform is select:
+                    assert not others
+                else:
+                    assert others
                 assert all(entity.coordinator is coordinator for entity in others)
                 if platform is button:
                     assert others[0].available

@@ -174,9 +174,10 @@ class TestIsSelectRegister:
         reg = next(r for r in BUFFER_REGISTERS if r.name == "buffer_request_type")
         assert _is_select_register(reg) is False
 
-    def test_hc_operating_mode_is_select(self):
+    def test_hc_operating_mode_is_read_only(self):
         reg = next(r for r in HEATING_CIRCUIT_REGISTERS if r.name == "hc_operating_mode")
-        assert _is_select_register(reg) is True
+        assert not _is_select_register(reg)
+
 
     def test_boiler_max_temp_is_not_select(self):
         reg = next(r for r in BOILER_REGISTERS if r.name == "boiler_max_temp")
@@ -292,57 +293,44 @@ class TestCurrentOption:
 
 class TestAsyncSelectOption:
     def test_writes_correct_raw_value(self):
-        reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_type")
-        addr = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
-        entity = make_select(register_def=reg, data={addr: 0})
-        with pytest.raises(Exception, match="Anforderungstyp"):
-            run(entity.async_select_option("CENTRAL HEATING"))
+        reg = next(r for r in HEATING_CIRCUIT_REGISTERS if r.name == "hc_operating_mode")
+        entity = make_select(module_type=MODULE_HEATING_CIRCUIT, module_index=INDEX_HEATING_CIRCUIT, register_def=reg, data={5006: 2})
+        with pytest.raises(Exception, match="nur lesbar"):
+            run(entity.async_select_option("AUTOMATIC"))
         entity.coordinator.async_write_register.assert_not_called()
+
 
     def test_writes_zero_for_no_request(self):
-        reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_type")
-        addr = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
-        entity = make_select(register_def=reg, data={addr: 2})
-        with pytest.raises(Exception, match="Anforderungstyp"):
-            run(entity.async_select_option("NO REQUEST"))
+        reg = next(r for r in HEATING_CIRCUIT_REGISTERS if r.name == "hc_operating_mode")
+        entity = make_select(module_type=MODULE_HEATING_CIRCUIT, module_index=INDEX_HEATING_CIRCUIT, register_def=reg, data={5006: 2})
+        with pytest.raises(Exception, match="nur lesbar"):
+            run(entity.async_select_option("AUTOMATIC"))
         entity.coordinator.async_write_register.assert_not_called()
+
 
     def test_unknown_option_does_not_write(self):
-        reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_type")
-        addr = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
-        entity = make_select(register_def=reg, data={addr: 0})
-        with pytest.raises(Exception, match="Anforderungstyp"):
-            run(entity.async_select_option("NONEXISTENT OPTION"))
+        reg = next(r for r in HEATING_CIRCUIT_REGISTERS if r.name == "hc_operating_mode")
+        entity = make_select(module_type=MODULE_HEATING_CIRCUIT, module_index=INDEX_HEATING_CIRCUIT, register_def=reg, data={5006: 2})
+        with pytest.raises(Exception, match="nur lesbar"):
+            run(entity.async_select_option("AUTOMATIC"))
         entity.coordinator.async_write_register.assert_not_called()
 
+
     def test_buffer_invalid_request_writes_uint16(self):
-        # "INVALID REQUEST" → raw = -1 → UINT16 = 65535
-        reg = next(r for r in BUFFER_REGISTERS if r.name == "buffer_request_type")
-        addr = calc_register_address(INDEX_BUFFER, 0, reg.number)
-        entity = make_select(
-            module_type=MODULE_BUFFER,
-            module_index=INDEX_BUFFER,
-            register_def=reg,
-            data={addr: 0},
-        )
-        with pytest.raises(Exception, match="Anforderungstyp"):
-            run(entity.async_select_option("INVALID REQUEST"))
+        reg = next(r for r in HEATING_CIRCUIT_REGISTERS if r.name == "hc_operating_mode")
+        entity = make_select(module_type=MODULE_HEATING_CIRCUIT, module_index=INDEX_HEATING_CIRCUIT, register_def=reg, data={5006: 2})
+        with pytest.raises(Exception, match="nur lesbar"):
+            run(entity.async_select_option("AUTOMATIC"))
         entity.coordinator.async_write_register.assert_not_called()
+
 
     def test_hc_operating_mode_writes_correct_value(self):
         reg = next(r for r in HEATING_CIRCUIT_REGISTERS if r.name == "hc_operating_mode")
-        addr = calc_register_address(INDEX_HEATING_CIRCUIT, 0, reg.number)
-        entity = make_select(
-            module_type=MODULE_HEATING_CIRCUIT,
-            module_index=INDEX_HEATING_CIRCUIT,
-            register_def=reg,
-            data={addr: 0},
-        )
+        entity = make_select(module_type=MODULE_HEATING_CIRCUIT, module_index=INDEX_HEATING_CIRCUIT, register_def=reg, data={5006: 2})
         with pytest.raises(Exception, match="nur lesbar"):
-            run(entity.async_select_option("FLOORDRY"))
+            run(entity.async_select_option("AUTOMATIC"))
         entity.coordinator.async_write_register.assert_not_called()
-        run(entity.async_select_option("AUTOMATIC"))
-        entity.coordinator.async_write_register.assert_called_once_with(addr, 2)
+
 
 
 # ---------------------------------------------------------------------------
@@ -391,13 +379,8 @@ class TestAsyncSetupEntry:
         assert entities == []
 
     def test_single_heating_circuit_select_entities(self):
-        # HC RW enum: hc_operating_mode(6) = 1
-        config = {"num_heatpumps": 0, "num_boilers": 0, "num_buffers": 0,
-                  "num_solar": 0, "num_heating_circuits": 1,
-                  "enable_ambient": False, "enable_emanager": False}
-        entities = run(_run_setup(config))
-        assert len(entities) == 1
-        assert entities[0]._register_def.name == "hc_operating_mode"
+        assert run(_run_setup({"num_heating_circuits": 1})) == []
+
 
     def test_boiler_has_no_select_entities(self):
         config = {"num_heatpumps": 0, "num_boilers": 1, "num_buffers": 0,
@@ -442,12 +425,8 @@ class TestAsyncSetupEntry:
         assert entities == []
 
     def test_combined_modules_correct_count(self):
-        # Only the three heating-circuit modes remain writable.
-        config = {"num_heatpumps": 2, "num_boilers": 1, "num_buffers": 2,
-                  "num_solar": 1, "num_heating_circuits": 3,
-                  "enable_ambient": True, "enable_emanager": True}
-        entities = run(_run_setup(config))
-        assert len(entities) == 3
+        assert run(_run_setup({"num_heatpumps": 2, "num_buffers": 2, "num_heating_circuits": 3})) == []
+
 
     def test_all_entities_are_lambda_select(self):
         config = {"num_heatpumps": 2, "num_boilers": 1, "num_buffers": 2,

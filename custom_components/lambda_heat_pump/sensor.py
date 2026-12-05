@@ -42,6 +42,7 @@ from .const import (
     EMANAGER_REGISTERS,
     RegisterDefinition,
     READ_ONLY_REQUEST_REGISTERS,
+    HIDDEN_REGISTER_NAMES,
     calc_register_address,
 )
 from .coordinator import LambdaCoordinator
@@ -55,7 +56,9 @@ _BINARY_REGISTER_NAMES = {"relay_2nd_stage", "boiler_pump_state"}
 
 def _is_sensor_register(reg: RegisterDefinition) -> bool:
     """Return True if this RO register should be a sensor (not binary_sensor)."""
-    return (reg.access == "RO" or reg.name in READ_ONLY_REQUEST_REGISTERS or reg.name == "hc_operating_mode") and reg.name not in _BINARY_REGISTER_NAMES
+    return (reg.name not in HIDDEN_REGISTER_NAMES and
+            (reg.access == "RO" or reg.name in READ_ONLY_REQUEST_REGISTERS) and
+            reg.name not in _BINARY_REGISTER_NAMES)
 
 
 def _combine_int32(high: int, low: int) -> int:

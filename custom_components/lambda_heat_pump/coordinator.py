@@ -36,6 +36,7 @@ from .const import (
     AMBIENT_REGISTERS,
     EMANAGER_REGISTERS,
     calc_register_address,
+    HIDDEN_REGISTER_NAMES,
 )
 from .modbus_client import LambdaModbusClient, UnsupportedRegisterError
 
@@ -94,6 +95,8 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
         num_hp = self._config.get(CONF_NUM_HEATPUMPS, 0)
         for subindex in range(num_hp):
             for reg in HEATPUMP_REGISTERS:
+                if reg.name in HIDDEN_REGISTER_NAMES:
+                    continue
                 addr = calc_register_address(INDEX_HEATPUMP, subindex, reg.number)
                 addresses.add(addr)
                 # INT32 registers occupy two consecutive addresses

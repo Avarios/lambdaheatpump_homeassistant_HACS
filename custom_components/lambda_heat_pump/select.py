@@ -119,7 +119,7 @@ class LambdaSelect(LambdaBaseEntity, SelectEntity):
         """Select an option by string, reverse-mapping to raw int and writing."""
         reg = self._register_def
         if reg.name in READ_ONLY_REQUEST_REGISTERS:
-            raise HomeAssistantError("Der Anforderungstyp ist ein schreibgeschützter Status")
+            raise HomeAssistantError("Dieser Datenpunkt ist nur lesbar")
         if reg.name == "hc_operating_mode" and option not in self._attr_options:
             raise HomeAssistantError("Dieser Heizkreis-Betriebsmodus ist nur lesbar")
 

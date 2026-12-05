@@ -107,6 +107,8 @@ class TestBuildRegisterList:
         coord, _ = make_coordinator({"num_heatpumps": 1})
         addresses = coord._register_addresses
         for reg in HEATPUMP_REGISTERS:
+            if reg.name == "request_password":
+                continue
             addr = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
             assert addr in addresses, f"Expected address {addr} for HP reg {reg.number}"
 
@@ -240,7 +242,7 @@ class TestGroupIntoBlocks:
         blocks = LambdaCoordinator._group_into_blocks(coord._register_addresses)
         # All HP registers are within address range 1000-1023, should be one block
         hp_blocks = [b for b in blocks if 1000 <= b[0] <= 1023]
-        assert len(hp_blocks) == 1
+        assert hp_blocks == [(1000, 14), (1015, 9)]
 
 
 # ---------------------------------------------------------------------------

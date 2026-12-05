@@ -263,7 +263,7 @@ class TestModuleEntityCounts:
     """Verify design.md Property 7 entity counts for each module type."""
 
     def test_hp_total_is_22(self):
-        assert HP_TOTAL == 22, f"Expected 22 HP entities, got {HP_TOTAL}"
+        assert HP_TOTAL == 21, f"Expected 21 HP entities, got {HP_TOTAL}"
 
     def test_boiler_total_is_7(self):
         assert BOILER_TOTAL == 7, f"Expected 7 boiler entities, got {BOILER_TOTAL}"
@@ -275,7 +275,7 @@ class TestModuleEntityCounts:
         assert SOLAR_TOTAL == 7, f"Expected 7 solar entities, got {SOLAR_TOTAL}"
 
     def test_hc_total_includes_operating_mode_status(self):
-        assert HC_TOTAL == 12, f"Expected 12 HC entities, got {HC_TOTAL}"
+        assert HC_TOTAL == 11, f"Expected 11 HC entities, got {HC_TOTAL}"
 
     def test_ambient_total_is_5(self):
         assert AMBIENT_TOTAL == 5, f"Expected 5 ambient entities, got {AMBIENT_TOTAL}"
@@ -628,3 +628,15 @@ class TestUniqueIds:
         result = run(_collect_all_entities(config))
         ids = [e._attr_unique_id for e in result["all"]]
         assert len(ids) == len(set(ids)), "Duplicate unique IDs found in max configuration"
+
+
+def test_writable_entities_match_explicit_policy():
+    groups = (HEATPUMP_REGISTERS, BOILER_REGISTERS, BUFFER_REGISTERS, SOLAR_REGISTERS,
+              HEATING_CIRCUIT_REGISTERS, AMBIENT_REGISTERS, EMANAGER_REGISTERS)
+    actual = {reg.name for group in groups for reg in group if _is_number_register(reg)}
+    assert actual == {
+        "boiler_max_temp", "buffer_max_temp", "solar_max_buffer_temp",
+        "solar_buffer_changeover_temp", "hc_offset_flow_temp",
+        "hc_setpoint_room_heating", "hc_setpoint_room_cooling",
+    }
+    assert not any(_is_select_register(reg) for group in groups for reg in group)
