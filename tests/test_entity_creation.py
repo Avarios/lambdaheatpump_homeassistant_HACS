@@ -218,12 +218,13 @@ def make_coordinator():
 class _FakeConfigEntry:
     def __init__(self, data: dict):
         self.data = data
+        self.options = {}
         self.entry_id = CONFIG_ENTRY_ID
 
 
 class _FakeHass:
     def __init__(self, coordinator):
-        self.data = {DOMAIN: {CONFIG_ENTRY_ID: coordinator}}
+        self.data = {DOMAIN: {CONFIG_ENTRY_ID: {"coordinator": coordinator}}}
 
 
 async def _collect_all_entities(config: dict) -> dict[str, list]:

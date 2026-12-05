@@ -456,7 +456,7 @@ def test_property4_int32_round_trip(value: int) -> None:
     host=st.ip_addresses(v=4).map(str),
     port=st.integers(min_value=1, max_value=65535),
     num_heatpumps=st.integers(min_value=1, max_value=5),
-    num_heating_circuits=st.integers(min_value=0, max_value=12),
+    num_heating_circuits=st.integers(min_value=0, max_value=10),
     num_boilers=st.integers(min_value=0, max_value=5),
     num_buffers=st.integers(min_value=0, max_value=5),
     num_solar=st.integers(min_value=0, max_value=2),
@@ -662,5 +662,3 @@ def test_property8_rw_write_stored_in_refresh_store(
         f"Address {address} not stored in refresh store after write"
     )
     assert active_writes[address] == value
-
-

@@ -46,6 +46,7 @@ core.HomeAssistant = object  # type: ignore[attr-defined]
 core.callback = lambda f: f  # type: ignore[attr-defined]
 
 exc = sys.modules["homeassistant.exceptions"]
+exc.HomeAssistantError = Exception
 exc.ConfigEntryNotReady = Exception  # type: ignore[attr-defined]
 
 # DeviceInfo stub

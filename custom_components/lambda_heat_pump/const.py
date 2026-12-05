@@ -228,7 +228,7 @@ EMANAGER_OPERATING_STATE: dict[int, str] = {
 # ---------------------------------------------------------------------------
 
 HEATPUMP_REGISTERS: list[RegisterDefinition] = [
-    RegisterDefinition(0, "hp_error_state", "Error State", "RO", "UINT16", None, 1, "problem", None, HP_ERROR_STATE, None, None),
+    RegisterDefinition(0, "hp_error_state", "Error State", "RO", "UINT16", None, 1, None, None, HP_ERROR_STATE, None, None),
     RegisterDefinition(1, "hp_error_number", "Error Number", "RO", "INT16", None, 1, None, "measurement", None, None, None),
     RegisterDefinition(2, "hp_state", "Heat Pump State", "RO", "UINT16", None, 1, None, None, HP_STATE, None, None),
     RegisterDefinition(3, "operating_state", "Operating State", "RO", "UINT16", None, 1, None, None, HP_OPERATING_STATE, None, None),
@@ -238,7 +238,7 @@ HEATPUMP_REGISTERS: list[RegisterDefinition] = [
     RegisterDefinition(7, "t_eq_in", "Energy Source Inlet Temperature", "RO", "INT16", "°C", 0.01, "temperature", "measurement", None, None, None),
     RegisterDefinition(8, "t_eq_out", "Energy Source Outlet Temperature", "RO", "INT16", "°C", 0.01, "temperature", "measurement", None, None, None),
     RegisterDefinition(9, "vol_source", "Volume Flow Energy Source", "RO", "INT16", "L/min", 0.01, "volume_flow_rate", "measurement", None, None, None),
-    RegisterDefinition(10, "compressor_rating", "Compressor Rating", "RO", "UINT16", "%", 0.01, "power_factor", "measurement", None, None, None),
+    RegisterDefinition(10, "compressor_rating", "Compressor Rating", "RO", "UINT16", "%", 0.01, None, "measurement", None, None, None),
     RegisterDefinition(11, "qp_heating", "Heating Capacity", "RO", "INT16", "kW", 0.1, "power", "measurement", None, None, None),
     RegisterDefinition(12, "fi_power", "Frequency Inverter Power Consumption", "RO", "INT16", "W", 1, "power", "measurement", None, None, None),
     RegisterDefinition(13, "cop", "COP", "RO", "INT16", None, 0.01, None, "measurement", None, None, None),
@@ -329,7 +329,7 @@ def calc_register_address(index: int, subindex: int, number: int) -> int:
     Examples:
         Heat pump 1, register 04:  1 * 1000 + 0 * 100 + 4  = 1004
         Heat pump 2, register 04:  1 * 1000 + 1 * 100 + 4  = 1104
-        Heating circuit 12, reg 6: 5 * 1000 + 11 * 100 + 6 = 6106
+        Heating circuit 10, reg 6: 5 * 1000 + 9 * 100 + 6 = 5906
         General Ambient, reg 02:   0 * 1000 + 0 * 100 + 2  = 2
         General E-Manager, reg 02: 0 * 1000 + 1 * 100 + 2  = 102
     """

@@ -113,6 +113,7 @@ def _make_entry(entry_id="test_entry_id", data=None):
     entry = MagicMock()
     entry.entry_id = entry_id
     entry.data = data or ENTRY_DATA
+    entry.options = {}
     return entry
 
 
@@ -403,3 +404,35 @@ class TestTeardown:
         assert result is False
         # Client should NOT be disconnected if platform unload failed
         mock_client.disconnect.assert_not_called()
+
+
+def test_setup_uses_options_for_connection_and_polling():
+    hass = _make_hass()
+    entry = _make_entry()
+    entry.options = {"host": "10.0.0.8", "port": 1502, "scan_interval": 60}
+    with (
+        patch("custom_components.lambda_heat_pump.modbus_client.LambdaModbusClient") as client_cls,
+        patch("custom_components.lambda_heat_pump.coordinator.LambdaCoordinator") as coord_cls,
+    ):
+        client_cls.return_value.connect = AsyncMock(return_value=True)
+        coord_cls.return_value.async_config_entry_first_refresh = AsyncMock()
+        asyncio.run(async_setup_entry(hass, entry))
+    client_cls.assert_called_once_with("10.0.0.8", 1502)
+    assert coord_cls.call_args.args[2]["scan_interval"] == 60
+
+
+def test_first_refresh_failure_closes_connection():
+    hass = _make_hass()
+    entry = _make_entry()
+    with (
+        patch("custom_components.lambda_heat_pump.modbus_client.LambdaModbusClient") as client_cls,
+        patch("custom_components.lambda_heat_pump.coordinator.LambdaCoordinator") as coord_cls,
+    ):
+        client = client_cls.return_value
+        client.connect = AsyncMock(return_value=True)
+        client.disconnect = AsyncMock()
+        coord_cls.return_value.async_config_entry_first_refresh = AsyncMock(side_effect=RuntimeError("poll failed"))
+        with pytest.raises(RuntimeError, match="poll failed"):
+            asyncio.run(async_setup_entry(hass, entry))
+        client.disconnect.assert_awaited_once()
+    assert entry.entry_id not in hass.data.get(DOMAIN, {})

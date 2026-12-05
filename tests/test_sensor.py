@@ -367,13 +367,14 @@ import asyncio
 class _FakeConfigEntry:
     def __init__(self, data: dict):
         self.data = data
+        self.options = {}
         self.entry_id = CONFIG_ENTRY_ID
 
 
 class _FakeHass:
     def __init__(self, coordinator):
         from custom_components.lambda_heat_pump.const import DOMAIN
-        self.data = {DOMAIN: {CONFIG_ENTRY_ID: coordinator}}
+        self.data = {DOMAIN: {CONFIG_ENTRY_ID: {"coordinator": coordinator}}}
 
 
 async def _run_setup(config: dict) -> list[LambdaSensor]:
@@ -557,3 +558,10 @@ class TestAsyncSetupEntry:
         entities = run(_run_setup(config))
         ids = [e._attr_unique_id for e in entities]
         assert len(ids) == len(set(ids)), "Duplicate unique IDs found"
+
+
+def test_negative_int16_temperature_is_scaled_as_signed():
+    reg = next(r for r in HEATPUMP_REGISTERS if r.name == "t_flow")
+    address = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
+    sensor = make_sensor(register_def=reg, data={address: 0xFF9C})
+    assert sensor.native_value == -1.0

@@ -132,6 +132,7 @@ def make_coordinator(data: dict | None = None):
     coord.data = data if data is not None else {}
     coord.last_update_success = True
     coord.async_write_register = AsyncMock(return_value=True)
+    coord.async_request_refresh = AsyncMock()
     return coord
 
 
@@ -337,13 +338,14 @@ class TestAsyncSelectOption:
 class _FakeConfigEntry:
     def __init__(self, data: dict):
         self.data = data
+        self.options = {}
         self.entry_id = CONFIG_ENTRY_ID
 
 
 class _FakeHass:
     def __init__(self, coordinator):
         from custom_components.lambda_heat_pump.const import DOMAIN
-        self.data = {DOMAIN: {CONFIG_ENTRY_ID: coordinator}}
+        self.data = {DOMAIN: {CONFIG_ENTRY_ID: {"coordinator": coordinator}}}
 
 
 async def _run_setup(config: dict) -> list[LambdaSelect]:

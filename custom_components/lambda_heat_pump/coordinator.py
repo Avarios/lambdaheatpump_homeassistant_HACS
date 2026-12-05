@@ -5,6 +5,7 @@ import asyncio
 import logging
 from datetime import timedelta
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -63,11 +64,13 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
         hass: HomeAssistant,
         client: LambdaModbusClient,
         config: dict,
+        config_entry: ConfigEntry | None = None,
     ) -> None:
         scan_interval = config.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=config_entry,
             name=DOMAIN,
             update_interval=timedelta(seconds=scan_interval),
         )
@@ -209,10 +212,11 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
                         "Failed to write password register %d before request_type",
                         password_address,
                     )
+                    return False
 
         ok = await self._client.write_registers(address, [value])
         if not ok:
-            _LOGGER.warning("Failed to write register %d with value %d", address, value)
+            _LOGGER.warning("Failed to write register %d", address)
             return False
 
         # Store in refresh store only for Number 00-49
@@ -232,7 +236,7 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
             ok = await self._client.write_registers(address, [value])
             if not ok:
                 _LOGGER.warning(
-                    "RW refresh failed for register %d (value %d)", address, value
+                    "RW refresh failed for register %d", address
                 )
 
     async def _refresh_loop(self) -> None:

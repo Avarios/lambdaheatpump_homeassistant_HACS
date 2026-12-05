@@ -79,13 +79,8 @@ async def test_connect_failure_still_starts_keepalive_task():
 
     assert result is False
     assert not client.is_connected
-    assert client._keepalive_task is not None
-
-    client._keepalive_task.cancel()
-    try:
-        await client._keepalive_task
-    except asyncio.CancelledError:
-        pass
+    assert client._keepalive_task is None
+    await client.disconnect()
 
 
 @pytest.mark.asyncio
@@ -132,7 +127,7 @@ async def test_keepalive_read_updates_last_communication():
         after = client._last_communication
 
     assert after >= before
-    mock_client.read_holding_registers.assert_called_with(address=0, count=1, slave=1)
+    mock_client.read_holding_registers.assert_called_with(address=0, count=1, device_id=1)
 
 
 @pytest.mark.asyncio

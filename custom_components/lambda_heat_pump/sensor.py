@@ -125,6 +125,9 @@ class LambdaSensor(LambdaBaseEntity, SensorEntity):
             combined = _combine_int32(high_raw, low_raw)
             return combined * reg.scale if reg.scale != 1 else combined
 
+        if reg.data_type == "INT16" and raw >= 0x8000:
+            raw -= 0x10000
+
         # Enum: return string label
         if reg.options is not None:
             return reg.options.get(raw, str(raw))
@@ -143,8 +146,8 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Lambda Heat Pump sensor entities from a config entry."""
-    coordinator: LambdaCoordinator = hass.data[DOMAIN][config_entry.entry_id]
-    config = config_entry.data
+    coordinator: LambdaCoordinator = hass.data[DOMAIN][config_entry.entry_id]["coordinator"]
+    config = {**config_entry.data, **config_entry.options}
     entry_id = config_entry.entry_id
     entities: list[LambdaSensor] = []
 

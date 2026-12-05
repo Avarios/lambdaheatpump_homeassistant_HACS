@@ -8,7 +8,7 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, FlowResult, OptionsFlow
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, FlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL
 
 from .const import (
@@ -114,7 +114,7 @@ def _validate_user_input(user_input: dict[str, Any]) -> dict[str, str]:
         errors[CONF_NUM_HEATPUMPS] = "invalid_num_heatpumps"
 
     num_heating_circuits = user_input.get(CONF_NUM_HEATING_CIRCUITS)
-    if not isinstance(num_heating_circuits, int) or not (0 <= num_heating_circuits <= 12):
+    if not isinstance(num_heating_circuits, int) or not (0 <= num_heating_circuits <= 10):
         errors[CONF_NUM_HEATING_CIRCUITS] = "invalid_num_heating_circuits"
 
     num_boilers = user_input.get(CONF_NUM_BOILERS)
@@ -163,8 +163,6 @@ class LambdaHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
                     connected = await client.connect()
                     if not connected:
                         errors["base"] = "cannot_connect"
-                    else:
-                        await client.disconnect()
                 except Exception:  # noqa: BLE001
                     _LOGGER.exception(
                         "Unexpected error testing connection to %s:%s",
@@ -172,6 +170,8 @@ class LambdaHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
                         user_input[CONF_PORT],
                     )
                     errors["base"] = "cannot_connect"
+                finally:
+                    await client.disconnect()
 
             if not errors:
                 # Unique entry per host+port combination
@@ -211,8 +211,6 @@ class LambdaHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
                     connected = await client.connect()
                     if not connected:
                         errors["base"] = "cannot_connect"
-                    else:
-                        await client.disconnect()
                 except Exception:  # noqa: BLE001
                     _LOGGER.exception(
                         "Unexpected error testing connection to %s:%s",
@@ -220,14 +218,22 @@ class LambdaHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
                         user_input[CONF_PORT],
                     )
                     errors["base"] = "cannot_connect"
+                finally:
+                    await client.disconnect()
 
             if not errors:
+                unique_id = f"{user_input[CONF_HOST]}:{user_input[CONF_PORT]}"
+                if unique_id != entry.unique_id:
+                    await self.async_set_unique_id(unique_id)
+                    self._abort_if_unique_id_configured()
                 return self.async_update_reload_and_abort(
                     entry,
                     data=user_input,
+                    options={},
+                    unique_id=unique_id,
                 )
 
-        current = entry.data if entry else {}
+        current = {**entry.data, **entry.options} if entry else {}
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=_build_schema(user_input or current),
@@ -240,7 +246,7 @@ class LambdaHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
         return LambdaHeatPumpOptionsFlow(config_entry)
 
 
-class LambdaHeatPumpOptionsFlow(OptionsFlow):
+class LambdaHeatPumpOptionsFlow(OptionsFlowWithReload):
     """Handle options (reconfiguration) for an existing Lambda Heat Pump entry."""
 
     def __init__(self, config_entry: ConfigEntry) -> None:
@@ -252,37 +258,21 @@ class LambdaHeatPumpOptionsFlow(OptionsFlow):
     ) -> FlowResult:
         """Show the options form pre-filled with current values."""
         errors: dict[str, str] = {}
+        current = {**self._config_entry.data, **self._config_entry.options}
 
         if user_input is not None:
-            user_input[CONF_HOST] = user_input.get(CONF_HOST, "").strip()
-            errors = _validate_user_input(user_input)
-
-            if not errors:
-                client = LambdaModbusClient(
-                    host=user_input[CONF_HOST],
-                    port=user_input[CONF_PORT],
-                )
-                try:
-                    connected = await client.connect()
-                    if not connected:
-                        errors["base"] = "cannot_connect"
-                    else:
-                        await client.disconnect()
-                except Exception:  # noqa: BLE001
-                    _LOGGER.exception(
-                        "Unexpected error testing connection to %s:%s",
-                        user_input[CONF_HOST],
-                        user_input[CONF_PORT],
-                    )
-                    errors["base"] = "cannot_connect"
+            user_input = {key: value for key, value in user_input.items()
+                          if key not in (CONF_HOST, CONF_PORT)}
+            errors = _validate_user_input({**current, **user_input})
 
             if not errors:
                 return self.async_create_entry(title="", data=user_input)
 
         # Pre-fill with current config entry data
-        current = {**self._config_entry.data, **self._config_entry.options}
+        schema = _build_schema({**current, **(user_input or {})}).schema
         return self.async_show_form(
             step_id="init",
-            data_schema=_build_schema(user_input or current),
+            data_schema=vol.Schema({key: value for key, value in schema.items()
+                                    if key.schema not in (CONF_HOST, CONF_PORT)}),
             errors=errors,
         )

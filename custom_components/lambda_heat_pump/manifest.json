@@ -2,10 +2,15 @@
   "domain": "lambda_heat_pump",
   "name": "Lambda Heat Pump",
   "version": "1.0.0",
-  "documentation": "https://github.com/your-repo/lambda-heat-pump-ha-integration",
-  "requirements": ["pymodbus>=3.6.0"],
+  "documentation": "https://github.com/Avarios/lambdaheatpump_homeassistant_HACS",
+  "requirements": [
+    "pymodbus==3.13.1"
+  ],
   "dependencies": [],
-  "codeowners": ["@your-github-username"],
+  "codeowners": [
+    "@Avarios"
+  ],
   "iot_class": "local_polling",
-  "config_flow": true
+  "config_flow": true,
+  "issue_tracker": "https://github.com/Avarios/lambdaheatpump_homeassistant_HACS/issues"
 }

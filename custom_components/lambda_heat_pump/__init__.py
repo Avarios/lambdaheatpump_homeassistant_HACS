@@ -18,27 +18,38 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from .modbus_client import LambdaModbusClient
     from .coordinator import LambdaCoordinator
 
-    host: str = entry.data[CONF_HOST]
-    port: int = entry.data[CONF_PORT]
+    config = {**entry.data, **entry.options}
+    host: str = config[CONF_HOST]
+    port: int = config[CONF_PORT]
 
     client = LambdaModbusClient(host, port)
 
     connected = await client.connect()
     if not connected:
+        await client.disconnect()
         raise ConfigEntryNotReady(
             f"Could not connect to Lambda heat pump at {host}:{port}"
         )
 
-    coordinator = LambdaCoordinator(hass, client, dict(entry.data))
+    coordinator = LambdaCoordinator(hass, client, config, config_entry=entry)
 
-    await coordinator.async_config_entry_first_refresh()
+    try:
+        await coordinator.async_config_entry_first_refresh()
+    except BaseException:
+        await client.disconnect()
+        raise
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
         "coordinator": coordinator,
         "client": client,
     }
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    try:
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except BaseException:
+        hass.data[DOMAIN].pop(entry.entry_id, None)
+        await client.disconnect()
+        raise
 
     return True
 

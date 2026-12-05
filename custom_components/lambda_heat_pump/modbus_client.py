@@ -57,15 +57,16 @@ class LambdaModbusClient:
 
             success = await self._do_connect()
 
-        # Start background task regardless of initial connection result so
-        # that reconnect logic can kick in even when the first attempt fails.
-        if self._keepalive_task is None or self._keepalive_task.done():
+        # A failed initial connection is retried by Home Assistant setup.
+        if success and (self._keepalive_task is None or self._keepalive_task.done()):
             self._keepalive_task = asyncio.ensure_future(self._keepalive_loop())
 
         return success
 
     async def _do_connect(self) -> bool:
         """Low-level connect (must be called with lock held or during init)."""
+        if self._client is not None:
+            self._client.close()
         self._client = AsyncModbusTcpClient(host=self._host, port=self._port)
         try:
             await self._client.connect()
@@ -174,7 +175,7 @@ class LambdaModbusClient:
                 return
             try:
                 result = await self._client.read_holding_registers(
-                    address=0, count=1, slave=UNIT_ID
+                    address=0, count=1, device_id=UNIT_ID
                 )
                 if result.isError():
                     _LOGGER.warning("Keep-alive read failed: %s", result)
@@ -216,7 +217,7 @@ class LambdaModbusClient:
                 result = await self._client.read_holding_registers(  # type: ignore[union-attr]
                     address=address,
                     count=count,
-                    slave=UNIT_ID,
+                    device_id=UNIT_ID,
                 )
                 if result.isError():
                     _LOGGER.warning(
@@ -267,7 +268,7 @@ class LambdaModbusClient:
                 result = await self._client.write_registers(  # type: ignore[union-attr]
                     address=address,
                     values=values,
-                    slave=UNIT_ID,
+                    device_id=UNIT_ID,
                 )
                 if result.isError():
                     _LOGGER.warning(

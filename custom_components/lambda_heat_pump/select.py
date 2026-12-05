@@ -6,6 +6,7 @@ import logging
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
@@ -130,7 +131,9 @@ class LambdaSelect(LambdaBaseEntity, SelectEntity):
         if reg.data_type == "INT16":
             raw = _to_uint16(raw)
 
-        await self.coordinator.async_write_register(self._address, raw)
+        if not await self.coordinator.async_write_register(self._address, raw):
+            raise HomeAssistantError(f"Failed to write register {self._address}")
+        await self.coordinator.async_request_refresh()
 
 
 async def async_setup_entry(
@@ -139,8 +142,8 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Lambda Heat Pump select entities from a config entry."""
-    coordinator: LambdaCoordinator = hass.data[DOMAIN][config_entry.entry_id]
-    config = config_entry.data
+    coordinator: LambdaCoordinator = hass.data[DOMAIN][config_entry.entry_id]["coordinator"]
+    config = {**config_entry.data, **config_entry.options}
     entry_id = config_entry.entry_id
     entities: list[LambdaSelect] = []
 

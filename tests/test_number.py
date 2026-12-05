@@ -136,6 +136,7 @@ def make_coordinator(data: dict | None = None):
     coord.data = data if data is not None else {}
     coord.last_update_success = True
     coord.async_write_register = AsyncMock(return_value=True)
+    coord.async_request_refresh = AsyncMock()
     return coord
 
 
@@ -364,13 +365,14 @@ class TestAsyncSetNativeValue:
 class _FakeConfigEntry:
     def __init__(self, data: dict):
         self.data = data
+        self.options = {}
         self.entry_id = CONFIG_ENTRY_ID
 
 
 class _FakeHass:
     def __init__(self, coordinator):
         from custom_components.lambda_heat_pump.const import DOMAIN
-        self.data = {DOMAIN: {CONFIG_ENTRY_ID: coordinator}}
+        self.data = {DOMAIN: {CONFIG_ENTRY_ID: {"coordinator": coordinator}}}
 
 
 async def _run_setup(config: dict) -> list[LambdaNumber]:
@@ -488,3 +490,13 @@ class TestAsyncSetupEntry:
         flow_temp_entities = [e for e in entities if e._register_def.name == "request_flow_temp"]
         assert len(flow_temp_entities) == 1
         assert flow_temp_entities[0]._address == calc_register_address(INDEX_HEATPUMP, 0, reg.number)
+
+
+def test_failed_write_is_reported():
+    from homeassistant.exceptions import HomeAssistantError
+    reg = next(r for r in HEATPUMP_REGISTERS if r.name == "request_flow_temp")
+    entity = make_number(register_def=reg, data={})
+    entity.coordinator.async_write_register.return_value = False
+    with pytest.raises(HomeAssistantError):
+        run(entity.async_set_native_value(40.0))
+    entity.coordinator.async_request_refresh.assert_not_called()

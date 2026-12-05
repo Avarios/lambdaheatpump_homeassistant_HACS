@@ -78,8 +78,8 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Lambda Heat Pump binary sensor entities from a config entry."""
-    coordinator: LambdaCoordinator = hass.data[DOMAIN][config_entry.entry_id]
-    config = config_entry.data
+    coordinator: LambdaCoordinator = hass.data[DOMAIN][config_entry.entry_id]["coordinator"]
+    config = {**config_entry.data, **config_entry.options}
     entry_id = config_entry.entry_id
     entities: list[LambdaBinarySensor] = []
 

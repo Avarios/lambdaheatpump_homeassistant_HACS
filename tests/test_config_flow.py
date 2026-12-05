@@ -64,7 +64,7 @@ if not hasattr(_ce, "OptionsFlow"):
         def async_create_entry(self, *, title="", data):
             return {"type": "create_entry", "title": title, "data": data}
 
-    _ce.OptionsFlow = _OptionsFlowStub  # type: ignore[attr-defined]
+    _ce.OptionsFlowWithReload = _ce.OptionsFlow = _OptionsFlowStub  # type: ignore[attr-defined]
 
 if not hasattr(_ce, "ConfigEntry"):
     class _ConfigEntryStub:
@@ -163,7 +163,7 @@ class TestValidateUserInputValid:
             port=65535,
             **{
                 CONF_NUM_HEATPUMPS: 5,
-                CONF_NUM_HEATING_CIRCUITS: 12,
+                CONF_NUM_HEATING_CIRCUITS: 10,
                 CONF_NUM_BOILERS: 5,
                 CONF_NUM_BUFFERS: 5,
                 CONF_NUM_SOLAR: 2,
@@ -254,14 +254,14 @@ class TestValidateNumHeatingCircuits:
         assert errors.get(CONF_NUM_HEATING_CIRCUITS) == "invalid_num_heating_circuits"
 
     def test_thirteen_rejected(self):
-        errors = _validate_user_input(_input(**{CONF_NUM_HEATING_CIRCUITS: 13}))
+        errors = _validate_user_input(_input(**{CONF_NUM_HEATING_CIRCUITS: 11}))
         assert errors.get(CONF_NUM_HEATING_CIRCUITS) == "invalid_num_heating_circuits"
 
     def test_zero_accepted(self):
         assert _validate_user_input(_input(**{CONF_NUM_HEATING_CIRCUITS: 0})) == {}
 
     def test_twelve_accepted(self):
-        assert _validate_user_input(_input(**{CONF_NUM_HEATING_CIRCUITS: 12})) == {}
+        assert _validate_user_input(_input(**{CONF_NUM_HEATING_CIRCUITS: 10})) == {}
 
 
 # ---------------------------------------------------------------------------
@@ -354,7 +354,7 @@ class TestMultipleErrors:
             "host": "",
             "port": 0,
             CONF_NUM_HEATPUMPS: 0,
-            CONF_NUM_HEATING_CIRCUITS: 13,
+            CONF_NUM_HEATING_CIRCUITS: 11,
             CONF_NUM_BOILERS: 6,
             CONF_NUM_BUFFERS: 6,
             CONF_NUM_SOLAR: 3,
@@ -425,10 +425,10 @@ class TestOptionsFlowInit:
         """Invalid user_input triggers validation errors and re-shows the form."""
         entry = _make_entry(data=VALID_INPUT)
         flow = LambdaHeatPumpOptionsFlow(entry)
-        bad_input = {**VALID_INPUT, "port": 0}
+        bad_input = {**VALID_INPUT, "scan_interval": 0}
         result = asyncio.run(flow.async_step_init(user_input=bad_input))
         assert result["type"] == "form"
-        assert "port" in result["errors"]
+        assert "scan_interval" in result["errors"]
 
     def test_host_stripped_before_validation(self):
         """Whitespace around the host is stripped before validation."""
@@ -461,19 +461,11 @@ class TestOptionsFlowInit:
             result = asyncio.run(flow.async_step_init(user_input=VALID_INPUT))
 
         assert result["type"] == "create_entry"
-        assert result["data"] == VALID_INPUT
+        assert result["data"] == {k: v for k, v in VALID_INPUT.items() if k not in ("host", "port")}
 
-    def test_cannot_connect_shows_base_error(self):
-        """A failed connection test sets errors['base'] = 'cannot_connect'."""
+    def test_options_do_not_change_host_or_port(self):
         entry = _make_entry(data=VALID_INPUT)
         flow = LambdaHeatPumpOptionsFlow(entry)
-
-        with patch(
-            "custom_components.lambda_heat_pump.config_flow.LambdaModbusClient"
-        ) as MockClient:
-            instance = MockClient.return_value
-            instance.connect = AsyncMock(return_value=False)
-            result = asyncio.run(flow.async_step_init(user_input=VALID_INPUT))
-
-        assert result["type"] == "form"
-        assert result["errors"].get("base") == "cannot_connect"
+        result = asyncio.run(flow.async_step_init(user_input={**VALID_INPUT, "host": "other", "port": 9999}))
+        assert "host" not in result["data"]
+        assert "port" not in result["data"]
