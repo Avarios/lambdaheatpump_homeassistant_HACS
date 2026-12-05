@@ -16,7 +16,7 @@ Verbinde deine Lambda-Wärmepumpe über Modbus TCP mit Home Assistant. Die Integ
 - **Wärmepumpe überwachen:** Vor- und Rücklauftemperatur, Temperaturen und Volumenströme der Wärmequelle und Wärmesenke, Betriebs- und Fehlerzustände, Verdichterleistung, Heizleistung, Leistungsaufnahme und COP anzeigen.
 - **Energie erfassen:** Elektrische und thermische Energiezähler der Wärmepumpe als Energie-Entitäten bereitstellen, sofern die Regelung die Register unterstützt.
 - **Anlagenmodule einbinden:** Je nach Konfiguration Wärmepumpen, Heizkreise, Boiler, Pufferspeicher und Solarmodule sowie Umgebungs- und E-Manager-Daten einlesen. Die vorhandenen Module werden bei der Einrichtung ausgewählt.
-- **Warmwasser sofort bereiten:** Pro Boiler steht ein Button zur Verfügung, der den einmaligen Start über Modbus-Register 2007 (bzw. 2107 für Boiler 2) anfordert. Die Regelung muss diese Funktion unterstützen.
+- **Warmwasser jetzt aufheizen:** Pro Boiler steht ein Button zur Verfügung, der den einmaligen Start über Modbus-Register 2007 (bzw. 2107 für Boiler 2) anfordert. Der Button wird angezeigt, wenn der Boiler erreichbar ist; die Regelung muss den Schreibbefehl unterstützen. Lehnt sie ihn ab, zeigt Home Assistant einen Fehler.
 - **Einstellungen ändern:** Je nach Modul ausgewählte Solltemperaturen, Betriebsarten und Anforderungen über Number- und Select-Entitäten setzen. Diese Entitäten schreiben Werte an die Regelung.
 - **Lokal und regelmäßig aktualisieren:** Modbus TCP im lokalen Netzwerk verwenden; das Abfrageintervall ist zwischen 10 und 300 Sekunden einstellbar. Bei einem Verbindungsverlust versucht die Integration, die Verbindung wiederherzustellen.
 

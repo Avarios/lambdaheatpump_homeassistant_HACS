@@ -264,7 +264,7 @@ BOILER_REGISTERS: list[RegisterDefinition] = [
 
 # Command is a button, not a repeatedly refreshed Number entity.
 BOILER_IMMEDIATE_DHW = RegisterDefinition(
-    7, "boiler_immediate_dhw", "Warmwasser sofort bereiten", "RW", "INT16",
+    7, "boiler_immediate_dhw", "Warmwasser jetzt aufheizen", "RW", "INT16",
     None, 1, None, None, None, None, None,
 )
 

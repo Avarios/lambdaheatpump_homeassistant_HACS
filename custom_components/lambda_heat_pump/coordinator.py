@@ -30,7 +30,6 @@ from .const import (
     SUBINDEX_EMANAGER,
     HEATPUMP_REGISTERS,
     BOILER_REGISTERS,
-    BOILER_IMMEDIATE_DHW,
     BUFFER_REGISTERS,
     SOLAR_REGISTERS,
     HEATING_CIRCUIT_REGISTERS,
@@ -106,7 +105,6 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
         for subindex in range(num_boilers):
             for reg in BOILER_REGISTERS:
                 addresses.add(calc_register_address(INDEX_BOILER, subindex, reg.number))
-            addresses.add(calc_register_address(INDEX_BOILER, subindex, BOILER_IMMEDIATE_DHW.number))
 
         # Buffers (Index 3, Subindex 0..num_buffers-1)
         num_buffers = self._config.get(CONF_NUM_BUFFERS, 0)

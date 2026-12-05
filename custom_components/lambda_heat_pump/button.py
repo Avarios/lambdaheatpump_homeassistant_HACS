@@ -26,12 +26,31 @@ class LambdaImmediateHotWaterButton(LambdaBaseEntity, ButtonEntity):
 
     def __init__(self, coordinator: LambdaCoordinator, entry_id: str, subindex: int) -> None:
         super().__init__(coordinator, entry_id, MODULE_BOILER, subindex, BOILER_IMMEDIATE_DHW)
+        self._attr_name = (
+            "Warmwasser jetzt aufheizen"
+            if subindex == 0
+            else f"Warmwasser {subindex + 1} jetzt aufheizen"
+        )
         self._address = calc_register_address(INDEX_BOILER, subindex, BOILER_IMMEDIATE_DHW.number)
+        self._boiler_start = calc_register_address(INDEX_BOILER, subindex, 0)
+
+    @property
+    def available(self) -> bool:
+        """Use boiler data for availability; a command need not be readable."""
+        data = self.coordinator.data
+        return bool(
+            data is not None
+            and self.coordinator.last_update_success
+            and any(self._boiler_start + number in data for number in (0, 1, 2, 3, 4, 5, 50))
+        )
 
     async def async_press(self) -> None:
         """Request a single charge; never add the command to periodic writes."""
         if not await self.coordinator.async_write_once(self._address, 1):
-            raise HomeAssistantError(f"Failed to start hot water charge at register {self._address}")
+            raise HomeAssistantError(
+                f"Warmwasser konnte nicht gestartet werden (Modbus-Register {self._address}); "
+                "prüfe das Protokoll und ob die Firmware den Befehl unterstützt"
+            )
         await self.coordinator.async_request_refresh()
 
 

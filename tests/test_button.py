@@ -12,7 +12,7 @@ from custom_components.lambda_heat_pump.coordinator import LambdaCoordinator
 
 def test_button_setup_and_single_command():
     coordinator = MagicMock()
-    coordinator.data = {2007: 0, 2107: 0}
+    coordinator.data = {2002: 500, 2102: 450}
     coordinator.last_update_success = True
     coordinator.async_write_once = AsyncMock(return_value=True)
     coordinator.async_request_refresh = AsyncMock()
@@ -22,14 +22,27 @@ def test_button_setup_and_single_command():
     buttons = []
     asyncio.run(async_setup_entry(hass, entry, buttons.extend))
     assert len(buttons) == 2
+    assert buttons[0]._attr_name == "Warmwasser jetzt aufheizen"
     assert buttons[0].available and buttons[1].available
     asyncio.run(buttons[1].async_press())
     coordinator.async_write_once.assert_awaited_once_with(2107, 1)
     coordinator.async_request_refresh.assert_awaited_once()
 
 
-def test_button_unavailable_if_register_rejected():
+def test_button_available_when_boiler_readable_but_command_not_read():
     coordinator = MagicMock(data={2002: 500}, last_update_success=True)
+    button = LambdaImmediateHotWaterButton(coordinator, "entry", 0)
+    assert button.available
+
+
+def test_button_unavailable_if_boiler_unreadable():
+    coordinator = MagicMock(data={1004: 3500}, last_update_success=True)
+    button = LambdaImmediateHotWaterButton(coordinator, "entry", 0)
+    assert not button.available
+
+
+def test_button_unavailable_when_update_fails():
+    coordinator = MagicMock(data={2002: 500}, last_update_success=False)
     button = LambdaImmediateHotWaterButton(coordinator, "entry", 0)
     assert not button.available
 

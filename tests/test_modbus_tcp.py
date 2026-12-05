@@ -45,6 +45,11 @@ async def test_boiler_with_missing_register_does_not_block_heat_pump():
         assert 2003 not in data
         assert client.is_connected
         assert 2003 in coordinator._unsupported_addresses
+        # A controller that does not support the command rejects the write;
+        # the connection remains usable and no periodic retry is scheduled.
+        assert not await coordinator.async_write_once(2007, 1)
+        assert client.is_connected
+        assert not coordinator._active_writes
     finally:
         await client.disconnect()
         await server.shutdown()
