@@ -37,12 +37,12 @@ from .const import (
     EMANAGER_REGISTERS,
     calc_register_address,
 )
-from .modbus_client import LambdaModbusClient
+from .modbus_client import LambdaModbusClient, UnsupportedRegisterError
 
 _LOGGER = logging.getLogger(__name__)
 
 # Maximum gap between register addresses to still treat them as one contiguous block
-_MAX_BLOCK_GAP = 10
+_MAX_BLOCK_GAP = 1
 
 # RW registers with Number 00-49 must be re-written every 4 minutes (240 s)
 # to prevent the control unit's 5-minute timeout from discarding them.
@@ -77,6 +77,7 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
         self._client = client
         self._config = config
         self._register_addresses: list[int] = self._build_register_list()
+        self._unsupported_addresses: set[int] = set()
         # Stores {address: raw_value} for RW registers with Number 00-49
         self._active_writes: dict[int, int] = {}
         self._refresh_task: asyncio.Task | None = None
@@ -174,17 +175,38 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
         if not self._register_addresses:
             return {}
 
-        blocks = self._group_into_blocks(self._register_addresses)
+        addresses = [addr for addr in self._register_addresses if addr not in self._unsupported_addresses]
+        blocks = self._group_into_blocks(addresses)
         result: dict[int, int] = {}
 
-        for start, count in blocks:
-            values = await self._client.read_registers(start, count)
-            if values is None:
+        async def read_block(start: int, count: int) -> None:
+            try:
+                values = await self._client.read_registers(start, count)
+            except UnsupportedRegisterError:
+                if count == 1:
+                    if start in self._register_addresses:
+                        self._unsupported_addresses.add(start)
+                        _LOGGER.warning("Register %d is not supported by the configured Lambda controller; it will be retried after the integration reloads", start)
+                    return
+                left_count = count // 2
+                await read_block(start, left_count)
+                await read_block(start + left_count, count - left_count)
+                return
+            if values is None or len(values) != count:
                 raise UpdateFailed(
                     f"Failed to read {count} registers starting at address {start}"
                 )
             for offset, value in enumerate(values):
                 result[start + offset] = value
+
+        for start, count in blocks:
+            await read_block(start, count)
+
+        if self._config.get(CONF_NUM_HEATPUMPS, 0) and not any(
+            INDEX_HEATPUMP * 1000 <= addr < (INDEX_HEATPUMP + 1) * 1000
+            for addr in result
+        ):
+            raise UpdateFailed("No configured heat pump registers could be read")
 
         # Return only the addresses we actually care about
         return {addr: result[addr] for addr in self._register_addresses if addr in result}

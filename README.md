@@ -53,7 +53,7 @@ Die Integration erzeugt Geräte und Entitäten anhand der gewählten Module. Sie
 
 - Keine Verbindung: Netzwerk, Adresse, Port, aktivierten Modbus-TCP-Zugang und ggf. Firewall prüfen. Der Einrichtungsdialog prüft zunächst die TCP-Verbindung; der erste vollständige Registerabruf erfolgt beim Start der Integration.
 - Integration nicht ladbar: Home Assistant neu starten und unter **Einstellungen → System → Protokolle** nach `lambda_heat_pump` suchen. Home Assistant muss die im Manifest angegebene Abhängigkeit installieren können.
-- Entitäten nicht verfügbar: Modulanzahl und Reihenfolge prüfen. Ein nicht unterstützter oder nicht lesbarer Registerblock kann den gesamten Aktualisierungslauf fehlschlagen lassen.
+- Entitäten nicht verfügbar: Modulanzahl und Reihenfolge prüfen. Lehnt die Regelung ein Register mit „Illegal Data Address“ ab, bleiben die betroffenen Entitäten nicht verfügbar; lesbare Register werden weiter aktualisiert. Nach einer Änderung der Regelung die Integration neu laden, um die Adressen erneut zu prüfen. Bei Verbindungsfehlern kann der gesamte Aktualisierungslauf fehlschlagen.
 - Abweichende Werte: Registerbelegung und Firmwarestand mit der mitgelieferten Lambda-Dokumentation vergleichen. Die Integration wurde nicht mit jeder Anlagen- und Firmwarevariante validiert.
 
 <!-- ha-marketplace:exclude-start -->

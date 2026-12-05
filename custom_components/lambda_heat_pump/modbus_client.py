@@ -20,6 +20,10 @@ RECONNECT_BACKOFF_START = 5
 RECONNECT_BACKOFF_MAX = 300
 
 
+class UnsupportedRegisterError(Exception):
+    """The Modbus server rejected a register address or range."""
+
+
 class LambdaModbusClient:
     """Manages a persistent Modbus TCP connection to a Lambda heat pump.
 
@@ -178,8 +182,9 @@ class LambdaModbusClient:
                     address=0, count=1, device_id=UNIT_ID
                 )
                 if result.isError():
-                    _LOGGER.warning("Keep-alive read failed: %s", result)
-                    self._connected = False
+                    # A Modbus exception is still a response from the server.
+                    _LOGGER.debug("Keep-alive register was rejected: %s", result)
+                    self._last_communication = time.monotonic()
                 else:
                     self._last_communication = time.monotonic()
             except Exception as exc:  # noqa: BLE001
@@ -220,18 +225,24 @@ class LambdaModbusClient:
                     device_id=UNIT_ID,
                 )
                 if result.isError():
+                    self._last_communication = time.monotonic()
+                    if getattr(result, "exception_code", None) == 2:
+                        raise UnsupportedRegisterError(
+                            f"Illegal data address: {address}, count {count}"
+                        )
                     _LOGGER.warning(
                         "Modbus read error at address %s (count=%s): %s",
                         address,
                         count,
                         result,
                     )
-                    self._connected = False
                     return None
 
                 self._last_communication = time.monotonic()
                 return list(result.registers)
 
+            except UnsupportedRegisterError:
+                raise
             except ModbusException as exc:
                 _LOGGER.warning(
                     "ModbusException reading address %s (count=%s): %s",
@@ -271,12 +282,12 @@ class LambdaModbusClient:
                     device_id=UNIT_ID,
                 )
                 if result.isError():
+                    self._last_communication = time.monotonic()
                     _LOGGER.warning(
                         "Modbus write error at address %s: %s",
                         address,
                         result,
                     )
-                    self._connected = False
                     return False
 
                 self._last_communication = time.monotonic()

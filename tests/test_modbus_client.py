@@ -131,8 +131,8 @@ async def test_keepalive_read_updates_last_communication():
 
 
 @pytest.mark.asyncio
-async def test_keepalive_read_marks_disconnected_on_error():
-    """_keepalive_read() should mark connection as lost when the read fails."""
+async def test_keepalive_response_error_keeps_connection():
+    """A Modbus error response still proves that the connection is alive."""
     mock_client = _mock_tcp_client(connected=True)
     mock_client.read_holding_registers = AsyncMock(return_value=_make_error_result())
     with patch(
@@ -149,7 +149,7 @@ async def test_keepalive_read_marks_disconnected_on_error():
 
         await client._keepalive_read()
 
-    assert not client._connected
+    assert client._connected
 
 
 @pytest.mark.asyncio
@@ -234,3 +234,21 @@ def test_backoff_sequence():
         sequence.append(backoff)
 
     assert sequence == [5, 10, 20, 40, 80, 160, 300]
+
+
+@pytest.mark.asyncio
+async def test_illegal_register_response_preserves_connection():
+    from pymodbus.pdu import ExceptionResponse
+    from custom_components.lambda_heat_pump.modbus_client import UnsupportedRegisterError
+
+    mock_client = _mock_tcp_client(connected=True)
+    mock_client.read_holding_registers = AsyncMock(return_value=ExceptionResponse(3, 2))
+    with patch("custom_components.lambda_heat_pump.modbus_client.AsyncModbusTcpClient", return_value=mock_client):
+        client = LambdaModbusClient("127.0.0.1", 502)
+        await client.connect()
+        try:
+            with pytest.raises(UnsupportedRegisterError):
+                await client.read_registers(2000, 6)
+            assert client.is_connected
+        finally:
+            await client.disconnect()

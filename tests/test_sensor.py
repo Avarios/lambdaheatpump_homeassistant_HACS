@@ -565,3 +565,15 @@ def test_negative_int16_temperature_is_scaled_as_signed():
     address = calc_register_address(INDEX_HEATPUMP, 0, reg.number)
     sensor = make_sensor(register_def=reg, data={address: 0xFF9C})
     assert sensor.native_value == -1.0
+
+
+def test_sensor_is_unavailable_when_its_register_is_missing():
+    reg = next(r for r in HEATPUMP_REGISTERS if r.name == "t_flow")
+    entity = make_sensor(register_def=reg, data={1005: 1234})
+    assert not entity.available
+
+
+def test_energy_sensor_requires_both_register_words():
+    reg = next(r for r in HEATPUMP_REGISTERS if r.name == "stat_energy_e")
+    entity = make_sensor(register_def=reg, data={1020: 1})
+    assert not entity.available

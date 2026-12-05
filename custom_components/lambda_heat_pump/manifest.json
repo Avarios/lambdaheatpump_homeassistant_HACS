@@ -1,7 +1,7 @@
 {
   "domain": "lambda_heat_pump",
   "name": "Lambda Heat Pump",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "documentation": "https://github.com/Avarios/lambdaheatpump_homeassistant_HACS",
   "requirements": [
     "pymodbus==3.13.1"

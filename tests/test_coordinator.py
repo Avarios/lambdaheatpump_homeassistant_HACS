@@ -464,3 +464,54 @@ class TestRefreshTask:
             coord.stop_refresh_task()
 
         asyncio.run(_run())
+
+
+def test_unsupported_boiler_registers_do_not_hide_heat_pump_data():
+    from custom_components.lambda_heat_pump.modbus_client import UnsupportedRegisterError
+    coord, client = make_coordinator({"num_heatpumps": 1, "num_boilers": 1})
+    calls = []
+
+    async def read(address, count):
+        calls.append((address, count))
+        if 2000 <= address < 2100:
+            raise UnsupportedRegisterError("illegal data address")
+        return [42] * count
+
+    client.read_registers = read
+    result = asyncio.run(coord._async_update_data())
+    assert result[1004] == 42
+    assert 2000 not in result
+    assert 2000 in coord._unsupported_addresses
+    calls.clear()
+    result = asyncio.run(coord._async_update_data())
+    assert result[1004] == 42
+    assert not any(2000 <= address < 2100 for address, _ in calls)
+
+
+def test_unsupported_register_within_block_preserves_neighbouring_values():
+    from custom_components.lambda_heat_pump.modbus_client import UnsupportedRegisterError
+    coord, client = make_coordinator({"num_heatpumps": 1})
+
+    async def read(address, count):
+        if address <= 1004 < address + count:
+            raise UnsupportedRegisterError("illegal data address")
+        return [42] * count
+
+    client.read_registers = read
+    result = asyncio.run(coord._async_update_data())
+    assert 1004 not in result
+    assert result[1003] == 42 and result[1005] == 42
+
+
+def test_no_readable_heat_pump_registers_fails_setup():
+    from custom_components.lambda_heat_pump.modbus_client import UnsupportedRegisterError
+    coord, client = make_coordinator({"num_heatpumps": 1, "num_boilers": 1})
+
+    async def read(address, count):
+        if address < 2000:
+            raise UnsupportedRegisterError("illegal data address")
+        return [42] * count
+
+    client.read_registers = read
+    with pytest.raises(Exception, match="No configured heat pump"):
+        asyncio.run(coord._async_update_data())

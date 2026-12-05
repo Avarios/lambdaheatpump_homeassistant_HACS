@@ -97,4 +97,7 @@ class LambdaBaseEntity(CoordinatorEntity[LambdaCoordinator]):
         return (
             self.coordinator.data is not None
             and self.coordinator.last_update_success
+            and (not hasattr(self, "_address") or self._address in self.coordinator.data)
+            and (self._register_def.data_type != "INT32" or not hasattr(self, "_address")
+                 or self._address + 1 in self.coordinator.data)
         )
