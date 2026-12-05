@@ -1,10 +1,23 @@
 # Lambda-Wärmepumpe für Home Assistant
 
+<!-- ha-marketplace:exclude-start -->
 [![Im Home Assistant Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Avarios&repository=lambdaheatpump_homeassistant_HACS&category=integration)
 
 [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Avarios&repository=lambdaheatpump_homeassistant_HACS&category=integration)
 
-Benutzerdefinierte Home-Assistant-Integration für den lokalen Zugriff auf eine Lambda-Regelung über Modbus TCP. Das Projekt ist eine Integration, keine Supervisor-App (früher Add-on). Die Registerbelegung orientiert sich an der im Repository enthaltenen Lambda-Dokumentation vom 13.02.2025; andere Firmwarestände oder Anlagenkonfigurationen sind nicht garantiert kompatibel.
+<!-- ha-marketplace:exclude-end -->
+
+Verbinde deine Lambda-Wärmepumpe über Modbus TCP mit Home Assistant. Die Integration liest Betriebsdaten lokal aus und stellt sie als Geräte und Entitäten für Dashboards, Statistiken und Automationen bereit. Eine Cloud-Verbindung ist für den Datenabruf nicht erforderlich.
+
+## Funktionen
+
+- **Wärmepumpe überwachen:** Vor- und Rücklauftemperatur, Temperaturen und Volumenströme der Wärmequelle und Wärmesenke, Betriebs- und Fehlerzustände, Verdichterleistung, Heizleistung, Leistungsaufnahme und COP anzeigen.
+- **Energie erfassen:** Elektrische und thermische Energiezähler der Wärmepumpe als Energie-Entitäten bereitstellen, sofern die Regelung die Register unterstützt.
+- **Anlagenmodule einbinden:** Je nach Konfiguration Wärmepumpen, Heizkreise, Boiler, Pufferspeicher und Solarmodule sowie Umgebungs- und E-Manager-Daten einlesen. Die vorhandenen Module werden bei der Einrichtung ausgewählt.
+- **Einstellungen ändern:** Je nach Modul ausgewählte Solltemperaturen, Betriebsarten und Anforderungen über Number- und Select-Entitäten setzen. Diese Entitäten schreiben Werte an die Regelung.
+- **Lokal und regelmäßig aktualisieren:** Modbus TCP im lokalen Netzwerk verwenden; das Abfrageintervall ist zwischen 10 und 300 Sekunden einstellbar. Bei einem Verbindungsverlust versucht die Integration, die Verbindung wiederherzustellen.
+
+Welche Werte verfügbar und sinnvoll sind, hängt von den installierten Modulen, der Konfiguration und dem Firmwarestand der Regelung ab. Die Registerbelegung orientiert sich an der Lambda-Modbus-Dokumentation vom 13.02.2025; andere Anlagenvarianten sind nicht garantiert kompatibel.
 
 ## Voraussetzungen
 
@@ -13,6 +26,7 @@ Benutzerdefinierte Home-Assistant-Integration für den lokalen Zugriff auf eine 
 - Die Integration verwendet Modbus Unit ID 1, Lesefunktion 0x03 und Schreibfunktion 0x10. Die Kommunikation erfolgt lokal und benötigt Netzwerkzugriff zwischen Home Assistant und der Regelung.
 - Die Anzahl der Module und ihre Reihenfolge müssen mit der Konfiguration der Regelung übereinstimmen. Maximal werden 5 Wärmepumpen, 10 Heizkreise, 5 Boiler, 5 Puffer und 2 Solarmodule angeboten. Optional können Umgebung und E-Manager aktiviert werden.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Über HACS / Marketplace als benutzerdefiniertes Repository
@@ -27,6 +41,8 @@ Die Integration ist damit nicht automatisch im öffentlichen Standardkatalog gel
 
 Den gesamten Ordner `custom_components/lambda_heat_pump` nach `<Home-Assistant-Konfigurationsverzeichnis>/custom_components/lambda_heat_pump` kopieren. Home Assistant neu starten und anschließend wie oben über **Geräte & Dienste** einrichten. Home Assistant installiert die im Manifest aufgeführte Python-Abhängigkeit, sofern diese erreichbar ist.
 
+<!-- ha-marketplace:exclude-end -->
+
 ## Funktionen und Bedienung
 
 Die Integration erzeugt Geräte und Entitäten anhand der gewählten Module. Sie liest unter anderem Temperaturen, Betriebszustände, Leistung, COP und Energiezähler, soweit die jeweilige Regelung die definierten Register bereitstellt. Nicht alle Anlagen besitzen alle Module oder unterstützen alle Register. Adresse und Port werden über **Neu konfigurieren** geändert; Modulanzahlen und Abfrageintervall über die Integrationsoptionen. Die Werte werden standardmäßig alle 30 Sekunden aktualisiert; ein Intervall von 10 bis 300 Sekunden ist einstellbar. Bei einem Verbindungsverlust werden Daten vorübergehend als nicht verfügbar markiert und die Verbindung erneut aufgebaut.
@@ -40,6 +56,7 @@ Die Integration erzeugt Geräte und Entitäten anhand der gewählten Module. Sie
 - Entitäten nicht verfügbar: Modulanzahl und Reihenfolge prüfen. Ein nicht unterstützter oder nicht lesbarer Registerblock kann den gesamten Aktualisierungslauf fehlschlagen lassen.
 - Abweichende Werte: Registerbelegung und Firmwarestand mit der mitgelieferten Lambda-Dokumentation vergleichen. Die Integration wurde nicht mit jeder Anlagen- und Firmwarevariante validiert.
 
+<!-- ha-marketplace:exclude-start -->
 ## Entwicklung und Tests
 
 Python 3.14 verwenden, eine virtuelle Umgebung erstellen und die Testabhängigkeiten installieren:
@@ -63,3 +80,4 @@ python -m integration_tests.smoke
 ```
 
 Der Smoke-Test verbindet einen echten Coordinator und die vier Entitätsplattformen mit einem lokalen Modbus-Simulator. Er ersetzt keinen vollständigen Test der Home-Assistant-Oberfläche oder einer realen Wärmepumpe.
+<!-- ha-marketplace:exclude-end -->
