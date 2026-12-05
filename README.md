@@ -1,5 +1,7 @@
 # Lambda-Wärmepumpe für Home Assistant
 
+<img src="custom_components/lambda_heat_pump/brand/icon.png" alt="Lambda Heat Pump Logo" width="128">
+
 <!-- ha-marketplace:exclude-start -->
 [![Im Home Assistant Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Avarios&repository=lambdaheatpump_homeassistant_HACS&category=integration)
 
