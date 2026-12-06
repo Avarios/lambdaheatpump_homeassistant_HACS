@@ -69,3 +69,6 @@ dr.DeviceInfo = _DeviceInfo  # type: ignore[attr-defined]
 from unittest.mock import MagicMock
 sys.modules["homeassistant.helpers.entity_registry"].async_get = MagicMock()
 sys.modules["homeassistant.helpers.entity_registry"].async_get.return_value.async_get_entity_id.return_value = None
+
+# Coordinator reports reachability transitions using the Home Assistant exception.
+sys.modules["homeassistant.helpers.update_coordinator"].UpdateFailedUnreachable = type("UpdateFailedUnreachable", (Exception,), {})

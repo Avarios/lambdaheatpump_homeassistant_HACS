@@ -32,8 +32,8 @@ async def main():
             config = {"num_heatpumps": 1, "num_boilers": 1, "num_buffers": 1, "num_heating_circuits": 1}
             coordinator = LambdaCoordinator(hass, client, config)
             coordinator.async_set_updated_data(await coordinator._async_update_data())
-            hass.data[DOMAIN] = {"test": {"coordinator": coordinator, "client": client}}
-            entry = SimpleNamespace(entry_id="test", data=config, options={})
+            entry = SimpleNamespace(entry_id="test", data=config, options={},
+                                    runtime_data=SimpleNamespace(coordinator=coordinator, client=client))
             entities = []
             await sensor.async_setup_entry(hass, entry, entities.extend)
             temperature = next(entity for entity in entities if entity._register_def.name == "t_flow")

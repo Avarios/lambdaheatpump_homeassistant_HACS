@@ -85,7 +85,7 @@ class LambdaModbusClient:
                 )
                 return True
             else:
-                _LOGGER.warning(
+                _LOGGER.debug(
                     "Failed to connect to Lambda heat pump at %s:%s",
                     self._host,
                     self._port,
@@ -93,7 +93,7 @@ class LambdaModbusClient:
                 self._connected = False
                 return False
         except Exception as exc:  # noqa: BLE001
-            _LOGGER.error(
+            _LOGGER.debug(
                 "Error connecting to Lambda heat pump at %s:%s: %s",
                 self._host,
                 self._port,
@@ -158,11 +158,6 @@ class LambdaModbusClient:
                     async with self._lock:
                         success = await self._do_connect()
                     if success:
-                        _LOGGER.info(
-                            "Reconnected to Lambda heat pump at %s:%s",
-                            self._host,
-                            self._port,
-                        )
                         backoff = RECONNECT_BACKOFF_START
                     else:
                         backoff = min(backoff * 2, RECONNECT_BACKOFF_MAX)
@@ -189,7 +184,7 @@ class LambdaModbusClient:
                 else:
                     self._last_communication = time.monotonic()
             except Exception as exc:  # noqa: BLE001
-                _LOGGER.warning("Keep-alive read exception: %s", exc)
+                _LOGGER.debug("Keep-alive read exception: %s", exc)
                 self._connected = False
 
     @property
@@ -212,7 +207,7 @@ class LambdaModbusClient:
         """
         async with self._lock:
             if not self.is_connected:
-                _LOGGER.warning(
+                _LOGGER.debug(
                     "read_registers called while not connected (address=%s, count=%s)",
                     address,
                     count,
@@ -231,7 +226,7 @@ class LambdaModbusClient:
                         raise UnsupportedRegisterError(
                             f"Illegal data address: {address}, count {count}"
                         )
-                    _LOGGER.warning(
+                    _LOGGER.debug(
                         "Modbus read error at address %s (count=%s): %s",
                         address,
                         count,
@@ -245,7 +240,7 @@ class LambdaModbusClient:
             except UnsupportedRegisterError:
                 raise
             except ModbusException as exc:
-                _LOGGER.warning(
+                _LOGGER.debug(
                     "ModbusException reading address %s (count=%s): %s",
                     address,
                     count,
@@ -254,7 +249,7 @@ class LambdaModbusClient:
                 self._connected = False
                 return None
             except Exception as exc:  # noqa: BLE001
-                _LOGGER.error(
+                _LOGGER.debug(
                     "Unexpected error reading address %s (count=%s): %s",
                     address,
                     count,

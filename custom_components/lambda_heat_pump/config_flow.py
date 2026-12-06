@@ -9,7 +9,7 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, FlowResult, OptionsFlowWithReload
-from homeassistant.const import CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL
+from homeassistant.const import CONF_HOST, CONF_PORT
 
 from .const import (
     CONF_ENABLE_AMBIENT,
@@ -19,6 +19,7 @@ from .const import (
     CONF_NUM_HEATPUMPS,
     CONF_NUM_HEATING_CIRCUITS,
     CONF_NUM_SOLAR,
+    CONF_SCAN_INTERVAL,
     DEFAULT_ENABLE_AMBIENT,
     DEFAULT_ENABLE_EMANAGER,
     DEFAULT_NUM_BOILERS,
@@ -27,7 +28,6 @@ from .const import (
     DEFAULT_NUM_HEATING_CIRCUITS,
     DEFAULT_NUM_SOLAR,
     DEFAULT_PORT,
-    DEFAULT_SCAN_INTERVAL,
     DOMAIN,
 )
 from .modbus_client import LambdaModbusClient
@@ -86,10 +86,6 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                 CONF_ENABLE_EMANAGER,
                 default=d.get(CONF_ENABLE_EMANAGER, DEFAULT_ENABLE_EMANAGER),
             ): bool,
-            vol.Required(
-                CONF_SCAN_INTERVAL,
-                default=d.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
-            ): int,
         }
     )
 
@@ -129,11 +125,22 @@ def _validate_user_input(user_input: dict[str, Any]) -> dict[str, str]:
     if not isinstance(num_solar, int) or not (0 <= num_solar <= 2):
         errors[CONF_NUM_SOLAR] = "invalid_num_solar"
 
-    scan_interval = user_input.get(CONF_SCAN_INTERVAL)
-    if not isinstance(scan_interval, int) or not (10 <= scan_interval <= 300):
-        errors[CONF_SCAN_INTERVAL] = "invalid_scan_interval"
-
     return errors
+
+
+async def _test_connection(host: str, port: int) -> bool:
+    """Verify a working Modbus response, and always close the test client."""
+    client = LambdaModbusClient(host=host, port=port)
+    try:
+        if not await client.connect():
+            return False
+        values = await client.read_registers(1000, 1)
+        return values is not None and len(values) == 1
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("Error testing Modbus connection to %s:%s", host, port)
+        return False
+    finally:
+        await client.disconnect()
 
 
 class LambdaHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -154,32 +161,11 @@ class LambdaHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
             errors = _validate_user_input(user_input)
 
             if not errors:
-                # Attempt a connection test
-                client = LambdaModbusClient(
-                    host=user_input[CONF_HOST],
-                    port=user_input[CONF_PORT],
-                )
-                try:
-                    connected = await client.connect()
-                    if not connected:
-                        errors["base"] = "cannot_connect"
-                except Exception:  # noqa: BLE001
-                    _LOGGER.exception(
-                        "Unexpected error testing connection to %s:%s",
-                        user_input[CONF_HOST],
-                        user_input[CONF_PORT],
-                    )
+                self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST], CONF_PORT: user_input[CONF_PORT]})
+                if not await _test_connection(user_input[CONF_HOST], user_input[CONF_PORT]):
                     errors["base"] = "cannot_connect"
-                finally:
-                    await client.disconnect()
 
             if not errors:
-                # Unique entry per host+port combination
-                await self.async_set_unique_id(
-                    f"{user_input[CONF_HOST]}:{user_input[CONF_PORT]}"
-                )
-                self._abort_if_unique_id_configured()
-
                 return self.async_create_entry(
                     title=f"Lambda Heat Pump ({user_input[CONF_HOST]})",
                     data=user_input,
@@ -203,34 +189,19 @@ class LambdaHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
             errors = _validate_user_input(user_input)
 
             if not errors:
-                client = LambdaModbusClient(
-                    host=user_input[CONF_HOST],
-                    port=user_input[CONF_PORT],
-                )
-                try:
-                    connected = await client.connect()
-                    if not connected:
-                        errors["base"] = "cannot_connect"
-                except Exception:  # noqa: BLE001
-                    _LOGGER.exception(
-                        "Unexpected error testing connection to %s:%s",
-                        user_input[CONF_HOST],
-                        user_input[CONF_PORT],
-                    )
+                self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST], CONF_PORT: user_input[CONF_PORT]})
+                if not await _test_connection(user_input[CONF_HOST], user_input[CONF_PORT]):
                     errors["base"] = "cannot_connect"
-                finally:
-                    await client.disconnect()
 
             if not errors:
-                unique_id = f"{user_input[CONF_HOST]}:{user_input[CONF_PORT]}"
-                if unique_id != entry.unique_id:
-                    await self.async_set_unique_id(unique_id)
-                    self._abort_if_unique_id_configured()
+                # Preserve a polling interval configured by older versions.
+                previous = {**entry.data, **entry.options}
+                if CONF_SCAN_INTERVAL in previous:
+                    user_input[CONF_SCAN_INTERVAL] = previous[CONF_SCAN_INTERVAL]
                 return self.async_update_reload_and_abort(
                     entry,
                     data=user_input,
                     options={},
-                    unique_id=unique_id,
                 )
 
         current = {**entry.data, **entry.options} if entry else {}
@@ -266,7 +237,7 @@ class LambdaHeatPumpOptionsFlow(OptionsFlowWithReload):
             errors = _validate_user_input({**current, **user_input})
 
             if not errors:
-                return self.async_create_entry(title="", data=user_input)
+                return self.async_create_entry(title="", data={**self._config_entry.options, **user_input})
 
         # Pre-fill with current config entry data
         schema = _build_schema({**current, **(user_input or {})}).schema

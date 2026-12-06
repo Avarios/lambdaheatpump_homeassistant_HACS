@@ -19,7 +19,10 @@ from .const import (
     calc_register_address,
 )
 from .coordinator import LambdaCoordinator
-from .entity_base import LambdaBaseEntity
+from .entity import LambdaBaseEntity
+
+
+PARALLEL_UPDATES = 1
 
 
 class LambdaHotWaterTriggerSwitch(LambdaBaseEntity, SwitchEntity):
@@ -64,7 +67,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Create one momentary trigger switch for each configured boiler."""
-    coordinator: LambdaCoordinator = hass.data[DOMAIN][config_entry.entry_id]["coordinator"]
+    coordinator: LambdaCoordinator = config_entry.runtime_data.coordinator
     config = {**config_entry.data, **config_entry.options}
     async_add_entities([
         LambdaHotWaterTriggerSwitch(coordinator, config_entry.entry_id, subindex)

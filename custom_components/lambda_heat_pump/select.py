@@ -45,7 +45,9 @@ from .const import (
     calc_register_address,
 )
 from .coordinator import LambdaCoordinator
-from .entity_base import LambdaBaseEntity
+from .entity import LambdaBaseEntity
+
+PARALLEL_UPDATES = 1
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -120,9 +122,6 @@ class LambdaSelect(LambdaBaseEntity, SelectEntity):
         reg = self._register_def
         if reg.name in READ_ONLY_REQUEST_REGISTERS:
             raise HomeAssistantError("Dieser Datenpunkt ist nur lesbar")
-        if reg.name == "hc_operating_mode" and option not in self._attr_options:
-            raise HomeAssistantError("Dieser Heizkreis-Betriebsmodus ist nur lesbar")
-
         # Reverse-lookup: find the raw int key for the given option string
         raw: int | None = None
         for key, val in reg.options.items():  # type: ignore[union-attr]
@@ -136,7 +135,7 @@ class LambdaSelect(LambdaBaseEntity, SelectEntity):
                 option,
                 self._attr_name,
             )
-            return
+            raise HomeAssistantError(f"Unknown option: {option}")
 
         # For INT16 registers, convert negative values to UINT16 for Modbus
         if reg.data_type == "INT16":
@@ -153,7 +152,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Lambda Heat Pump select entities from a config entry."""
-    coordinator: LambdaCoordinator = hass.data[DOMAIN][config_entry.entry_id]["coordinator"]
+    coordinator: LambdaCoordinator = config_entry.runtime_data.coordinator
     config = {**config_entry.data, **config_entry.options}
     entry_id = config_entry.entry_id
     entities: list[LambdaSelect] = []

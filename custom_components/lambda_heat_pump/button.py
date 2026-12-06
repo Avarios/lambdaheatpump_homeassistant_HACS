@@ -16,7 +16,7 @@ from .const import (
     calc_register_address,
 )
 from .coordinator import LambdaCoordinator
-from .entity_base import LambdaBaseEntity
+from .entity import LambdaBaseEntity
 
 
 def boiler_available(coordinator: LambdaCoordinator, start: int) -> bool:
@@ -40,6 +40,8 @@ async def async_start_hot_water(coordinator: LambdaCoordinator, address: int) ->
         )
     await coordinator.async_request_refresh()
 
+
+PARALLEL_UPDATES = 1
 
 class LambdaImmediateHotWaterButton(LambdaBaseEntity, ButtonEntity):
     """Start an immediate domestic hot water charge once."""
@@ -72,7 +74,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Create one button for each configured domestic hot water module."""
-    coordinator: LambdaCoordinator = hass.data[DOMAIN][config_entry.entry_id]["coordinator"]
+    coordinator: LambdaCoordinator = config_entry.runtime_data.coordinator
     config = {**config_entry.data, **config_entry.options}
     async_add_entities([
         LambdaImmediateHotWaterButton(coordinator, config_entry.entry_id, subindex)

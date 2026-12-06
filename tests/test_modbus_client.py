@@ -252,3 +252,141 @@ async def test_illegal_register_response_preserves_connection():
             assert client.is_connected
         finally:
             await client.disconnect()
+
+@pytest.mark.asyncio
+async def test_existing_connection_is_reused_and_closed():
+    tcp = _mock_tcp_client()
+    client = LambdaModbusClient("host", 502)
+    client._client, client._connected = tcp, True
+    assert await client.connect()
+    await client.disconnect()
+    tcp.close.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_connect_closes_old_transport_and_handles_connect_exception():
+    old = _mock_tcp_client()
+    tcp = _mock_tcp_client(False)
+    tcp.connect.side_effect = OSError("offline")
+    client = LambdaModbusClient("host", 502)
+    client._client = old
+    with patch("custom_components.lambda_heat_pump.modbus_client.AsyncModbusTcpClient", return_value=tcp):
+        assert not await client.connect()
+    old.close.assert_called_once()
+    await client.disconnect()
+
+
+@pytest.mark.asyncio
+async def test_disconnect_close_error_still_clears_client():
+    tcp = _mock_tcp_client()
+    tcp.close.side_effect = OSError("close failed")
+    client = LambdaModbusClient("host", 502)
+    client._client, client._connected = tcp, True
+    await client.disconnect()
+    assert client._client is None and not client.is_connected
+
+
+@pytest.mark.asyncio
+async def test_read_and_write_when_disconnected():
+    client = LambdaModbusClient("host", 502)
+    assert await client.read_registers(1000, 1) is None
+    assert not await client.write_registers(2007, [1])
+    assert client.last_write_error == "Keine Modbus-Verbindung"
+    await client._keepalive_read()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [__import__('pymodbus.exceptions', fromlist=['ModbusException']).ModbusException("bad"), OSError("bad")])
+async def test_read_exception_marks_client_disconnected(error):
+    tcp = _mock_tcp_client()
+    tcp.read_holding_registers.side_effect = error
+    client = LambdaModbusClient("host", 502)
+    client._client, client._connected = tcp, True
+    assert await client.read_registers(1000, 1) is None
+    assert not client.is_connected
+
+
+@pytest.mark.asyncio
+async def test_modbus_read_error_response_keeps_connection():
+    tcp = _mock_tcp_client()
+    response = _make_error_result()
+    response.exception_code = 4
+    tcp.read_holding_registers.return_value = response
+    client = LambdaModbusClient("host", 502)
+    client._client, client._connected = tcp, True
+    assert await client.read_registers(1000, 1) is None
+    assert client.is_connected
+
+
+@pytest.mark.asyncio
+async def test_keepalive_exception_marks_client_disconnected():
+    tcp = _mock_tcp_client()
+    tcp.read_holding_registers.side_effect = OSError("offline")
+    client = LambdaModbusClient("host", 502)
+    client._client, client._connected = tcp, True
+    await client._keepalive_read()
+    assert not client.is_connected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [__import__('pymodbus.exceptions', fromlist=['ModbusException']).ModbusException("bad"), OSError("bad")])
+async def test_write_exception_reports_reason_and_disconnects(error):
+    tcp = _mock_tcp_client()
+    tcp.write_registers.side_effect = error
+    client = LambdaModbusClient("host", 502)
+    client._client, client._connected = tcp, True
+    assert not await client.write_registers(2007, [1])
+    assert client.last_write_error
+    assert not client.is_connected
+
+
+@pytest.mark.asyncio
+async def test_write_error_without_exception_code_reports_rejection():
+    tcp = _mock_tcp_client()
+    response = _make_error_result()
+    response.exception_code = None
+    tcp.write_registers.return_value = response
+    client = LambdaModbusClient("host", 502)
+    client._client, client._connected = tcp, True
+    assert not await client.write_registers(2007, [1])
+    assert client.last_write_error == "Modbus-Schreibanfrage abgelehnt"
+    assert client.is_connected
+
+
+@pytest.mark.asyncio
+async def test_keepalive_loop_reconnect_backoff_then_success():
+    client = LambdaModbusClient("host", 502)
+    sleeps = []
+    async def fake_sleep(delay):
+        sleeps.append(delay)
+        if len(sleeps) == 5:
+            raise asyncio.CancelledError
+    reconnect = AsyncMock(side_effect=[False, True])
+    with patch("custom_components.lambda_heat_pump.modbus_client.asyncio.sleep", side_effect=fake_sleep), \
+         patch.object(client, "_do_connect", reconnect):
+        await client._keepalive_loop()
+    assert sleeps == [1, 4, 1, 9, 1]
+    assert reconnect.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_keepalive_loop_sends_idle_probe_and_handles_unexpected_error():
+    client = LambdaModbusClient("host", 502)
+    tcp = _mock_tcp_client()
+    client._client, client._connected = tcp, True
+    client._last_communication = 0
+    sleep = AsyncMock(side_effect=[None, None, asyncio.CancelledError()])
+    probe = AsyncMock(side_effect=[RuntimeError("failure"), None])
+    with patch("custom_components.lambda_heat_pump.modbus_client.asyncio.sleep", sleep), \
+         patch.object(client, "_keepalive_read", probe):
+        await client._keepalive_loop()
+    assert probe.await_count == 2
+
+@pytest.mark.asyncio
+async def test_repeated_disconnected_polls_do_not_log_warnings(caplog):
+    import logging
+    client = LambdaModbusClient("host", 502)
+    with caplog.at_level(logging.INFO, logger="custom_components.lambda_heat_pump.modbus_client"):
+        assert await client.read_registers(1000, 1) is None
+        assert await client.read_registers(1000, 1) is None
+    assert not [record for record in caplog.records if record.levelno >= logging.INFO]

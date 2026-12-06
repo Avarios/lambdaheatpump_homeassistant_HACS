@@ -47,7 +47,9 @@ from .const import (
     calc_register_address,
 )
 from .coordinator import LambdaCoordinator
-from .entity_base import LambdaBaseEntity
+from .entity import LambdaBaseEntity
+
+PARALLEL_UPDATES = 1
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -170,7 +172,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Lambda Heat Pump number entities from a config entry."""
-    coordinator: LambdaCoordinator = hass.data[DOMAIN][config_entry.entry_id]["coordinator"]
+    coordinator: LambdaCoordinator = config_entry.runtime_data.coordinator
     config = {**config_entry.data, **config_entry.options}
     entry_id = config_entry.entry_id
     entities: list[LambdaNumber] = []

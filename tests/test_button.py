@@ -19,6 +19,7 @@ def test_button_setup_and_single_command():
     hass = MagicMock()
     hass.data = {DOMAIN: {"entry": {"coordinator": coordinator}}}
     entry = MagicMock(entry_id="entry", data={"num_boilers": 2}, options={})
+    entry.runtime_data.coordinator = coordinator
     buttons = []
     asyncio.run(async_setup_entry(hass, entry, buttons.extend))
     assert len(buttons) == 2

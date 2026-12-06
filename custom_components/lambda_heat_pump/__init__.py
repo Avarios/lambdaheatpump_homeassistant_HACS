@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
@@ -9,6 +11,19 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
 from .const import DOMAIN, PLATFORMS
+
+if TYPE_CHECKING:
+    from .coordinator import LambdaCoordinator
+    from .modbus_client import LambdaModbusClient
+
+
+@dataclass
+class LambdaRuntimeData:
+    """Resources owned by one configuration entry."""
+
+    coordinator: LambdaCoordinator
+    client: LambdaModbusClient
+
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -74,18 +89,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await client.disconnect()
         raise
 
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
-        "coordinator": coordinator,
-        "client": client,
-    }
+    entry.runtime_data = LambdaRuntimeData(coordinator, client)
 
     try:
         _remove_obsolete_request_selects(hass, entry)
         _remove_obsolete_controls(hass, entry)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except BaseException:
-        hass.data[DOMAIN].pop(entry.entry_id, None)
-        await client.disconnect()
+        try:
+            await coordinator.async_stop_refresh_task()
+        finally:
+            await client.disconnect()
         raise
 
     return True
@@ -96,12 +110,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
     if unload_ok:
-        entry_data = hass.data[DOMAIN].pop(entry.entry_id, {})
-        coordinator = entry_data.get("coordinator")
-        if coordinator is not None:
-            coordinator.stop_refresh_task()
-        client = entry_data.get("client")
-        if client is not None:
-            await client.disconnect()
+        try:
+            await entry.runtime_data.coordinator.async_stop_refresh_task()
+        finally:
+            await entry.runtime_data.client.disconnect()
 
     return unload_ok

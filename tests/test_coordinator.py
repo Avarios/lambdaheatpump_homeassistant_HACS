@@ -517,3 +517,41 @@ def test_no_readable_heat_pump_registers_fails_setup():
     client.read_registers = read
     with pytest.raises(Exception, match="No configured heat pump"):
         asyncio.run(coord._async_update_data())
+
+@pytest.mark.asyncio
+async def test_unavailable_read_raises_reachability_error():
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+    coord, client = make_coordinator({"num_heatpumps": 1})
+    client.is_connected = False
+    client.read_registers = AsyncMock(return_value=None)
+    with pytest.raises(UpdateFailedUnreachable, match="connection"):
+        await coord._async_update_data()
+
+
+@pytest.mark.asyncio
+async def test_unload_waits_for_active_refresh_cleanup():
+    coord, client = make_coordinator({})
+    started = asyncio.Event()
+    cleaned = asyncio.Event()
+    async def write_task():
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            await asyncio.sleep(0)
+            cleaned.set()
+    task = asyncio.create_task(write_task())
+    coord._refresh_task = task
+    await started.wait()
+    await coord.async_stop_refresh_task()
+    assert cleaned.is_set() and task.done()
+    assert coord._refresh_task is None
+
+
+@pytest.mark.asyncio
+async def test_password_write_failure_prevents_request_write():
+    coord, client = make_coordinator({})
+    coord._active_writes[1014] = 123
+    client.write_registers = AsyncMock(return_value=False)
+    assert not await coord.async_write_register(1015, 1)
+    client.write_registers.assert_awaited_once_with(1014, [123])

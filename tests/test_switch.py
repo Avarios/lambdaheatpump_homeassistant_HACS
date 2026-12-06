@@ -71,6 +71,7 @@ async def test_setup_creates_separate_switch_per_boiler():
     hass = MagicMock()
     hass.data = {DOMAIN: {"entry": {"coordinator": coordinator}}}
     entry = MagicMock(entry_id="entry", data={"num_boilers": 2}, options={})
+    entry.runtime_data.coordinator = coordinator
     switches = []
     await async_setup_entry(hass, entry, switches.extend)
     assert len(switches) == 2

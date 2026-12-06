@@ -43,7 +43,7 @@ _MODULE_MODELS: dict[str, str] = {
 class LambdaBaseEntity(CoordinatorEntity[LambdaCoordinator]):
     """Base class for all Lambda Heat Pump entities."""
 
-    _attr_has_entity_name = False
+    _attr_has_entity_name = True
 
     def __init__(
         self,
@@ -76,8 +76,8 @@ class LambdaBaseEntity(CoordinatorEntity[LambdaCoordinator]):
             f"{config_entry_id}_{module_type}_{subindex}_{register_def.number}"
         )
 
-        # name: "Lambda {ModuleType} {Instance} {Datapoint}"
-        self._attr_name = f"Lambda {module_label} {instance} {register_def.label}"
+        # The device name is prepended by Home Assistant.
+        self._attr_name = register_def.label
 
         # device_info: one HA device per module instance
         device_id = f"{config_entry_id}_{module_type}_{subindex}"

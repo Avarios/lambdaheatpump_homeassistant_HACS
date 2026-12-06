@@ -355,6 +355,7 @@ async def _run_setup(config: dict) -> list[LambdaSelect]:
     coord = make_coordinator(data={})
     hass = _FakeHass(coord)
     entry = _FakeConfigEntry(config)
+    entry.runtime_data = types.SimpleNamespace(coordinator=coord)
     added: list[LambdaSelect] = []
     async_add_entities = lambda entities: added.extend(entities)
     await async_setup_entry(hass, entry, async_add_entities)
@@ -458,3 +459,25 @@ class TestAsyncSetupEntry:
                   "enable_ambient": False, "enable_emanager": False}
         entities = run(_run_setup(config))
         assert entities == []
+
+def test_select_writable_enum_success_unknown_and_failed_write():
+    from dataclasses import replace
+    reg = replace(next(r for r in BUFFER_REGISTERS if r.name == "buffer_request_type"), name="test_writable")
+    entity = make_select(register_def=reg)
+    run(entity.async_select_option("INVALID REQUEST"))
+    entity.coordinator.async_write_register.assert_awaited_once_with(entity._address, 65535)
+    entity.coordinator.async_request_refresh.assert_awaited_once()
+    with pytest.raises(Exception, match="Unknown option"):
+        run(entity.async_select_option("unknown"))
+    entity.coordinator.async_write_register.return_value = False
+    with pytest.raises(Exception, match="Failed to write"):
+        run(entity.async_select_option("NO REQUEST"))
+
+
+def test_select_setup_constructs_supported_register():
+    from dataclasses import replace
+    from unittest.mock import patch
+    reg = replace(next(r for r in BUFFER_REGISTERS if r.name == "buffer_request_type"), name="test_writable")
+    with patch("custom_components.lambda_heat_pump.select.HEATPUMP_REGISTERS", [reg]):
+        entities = run(_run_setup({"num_heatpumps": 1}))
+    assert len(entities) == 1 and entities[0]._register_def is reg

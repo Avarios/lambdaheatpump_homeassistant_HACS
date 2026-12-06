@@ -235,6 +235,7 @@ async def _run_setup(config: dict) -> list[LambdaBinarySensor]:
     coord = make_coordinator(data={})
     hass = _FakeHass(coord)
     entry = _FakeConfigEntry(config)
+    entry.runtime_data = types.SimpleNamespace(coordinator=coord)
     added: list[LambdaBinarySensor] = []
     async_add_entities = lambda entities: added.extend(entities)
     await async_setup_entry(hass, entry, async_add_entities)

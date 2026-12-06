@@ -65,7 +65,7 @@ _core.HomeAssistant = object  # type: ignore[attr-defined]
 # Import module under test
 # ---------------------------------------------------------------------------
 
-from custom_components.lambda_heat_pump.entity_base import LambdaBaseEntity
+from custom_components.lambda_heat_pump.entity import LambdaBaseEntity
 from custom_components.lambda_heat_pump.const import (
     DOMAIN,
     MODULE_HEATPUMP,
@@ -153,39 +153,40 @@ class TestName:
     def test_name_heat_pump_instance_1(self):
         reg = HEATPUMP_REGISTERS[4]  # label="Flow Line Temperature"
         entity = make_entity(MODULE_HEATPUMP, subindex=0, register_def=reg)
-        assert entity._attr_name == "Lambda Heat Pump 1 Flow Line Temperature"
+        assert entity._attr_name == "Flow Line Temperature"
 
     def test_name_heat_pump_instance_2(self):
         reg = HEATPUMP_REGISTERS[4]
         entity = make_entity(MODULE_HEATPUMP, subindex=1, register_def=reg)
-        assert entity._attr_name == "Lambda Heat Pump 2 Flow Line Temperature"
+        assert entity._attr_name == "Flow Line Temperature"
 
     def test_name_boiler(self):
         reg = BOILER_REGISTERS[2]  # label="Actual High Temperature"
         entity = make_entity(MODULE_BOILER, subindex=0, register_def=reg)
-        assert entity._attr_name == "Lambda Boiler 1 Warmwassertemperatur oben"
+        assert entity._attr_name == "Warmwassertemperatur oben"
 
     def test_name_heating_circuit(self):
         reg = HEATPUMP_REGISTERS[4]
         entity = make_entity(MODULE_HEATING_CIRCUIT, subindex=2, register_def=reg)
-        assert entity._attr_name == "Lambda Heating Circuit 3 Flow Line Temperature"
+        assert entity._attr_name == "Flow Line Temperature"
 
     def test_name_ambient(self):
         reg = AMBIENT_REGISTERS[2]  # label="Actual Ambient Temperature"
         entity = make_entity(MODULE_AMBIENT, subindex=0, register_def=reg)
-        assert entity._attr_name == "Lambda Ambient 1 Außentemperatur aktuell"
+        assert entity._attr_name == "Außentemperatur aktuell"
 
     def test_name_emanager(self):
         reg = HEATPUMP_REGISTERS[0]
         entity = make_entity(MODULE_EMANAGER, subindex=0, register_def=reg)
-        assert entity._attr_name == "Lambda E-Manager 1 Error State"
+        assert entity._attr_name == "Error State"
 
     def test_instance_number_is_1_based(self):
         """subindex=0 → instance 1, subindex=4 → instance 5."""
         reg = HEATPUMP_REGISTERS[0]
         for subindex in range(5):
             entity = make_entity(MODULE_HEATPUMP, subindex=subindex, register_def=reg)
-            assert f" {subindex + 1} " in entity._attr_name
+            assert entity._attr_device_info["name"] == f"Lambda Heat Pump {subindex + 1}"
+            assert entity._attr_has_entity_name
 
 
 # ---------------------------------------------------------------------------

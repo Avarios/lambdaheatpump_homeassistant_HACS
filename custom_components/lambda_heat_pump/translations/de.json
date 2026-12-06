@@ -13,8 +13,7 @@
           "num_buffers": "Anzahl Pufferspeicher",
           "num_solar": "Anzahl Solarmodule",
           "enable_ambient": "Außentemperatursensor aktivieren",
-          "enable_emanager": "E-Manager aktivieren",
-          "scan_interval": "Abfrageintervall (Sekunden)"
+          "enable_emanager": "E-Manager aktivieren"
         },
         "data_description": {
           "host": "IPv4/IPv6-Adresse oder Hostname der Lambda Wärmepumpen-Steuereinheit.",
@@ -25,8 +24,7 @@
           "num_buffers": "Anzahl der konfigurierten Pufferspeichermodule (0–5).",
           "num_solar": "Anzahl der konfigurierten Solarmodule (0–2).",
           "enable_ambient": "Entitäten für das allgemeine Außentemperatursensor-Modul aktivieren.",
-          "enable_emanager": "Entitäten für das allgemeine E-Manager-Modul aktivieren.",
-          "scan_interval": "Wie oft die Wärmepumpe nach aktuellen Werten abgefragt wird (10–300 Sekunden)."
+          "enable_emanager": "Entitäten für das allgemeine E-Manager-Modul aktivieren."
         }
       },
       "reconfigure": {
@@ -41,8 +39,7 @@
           "num_buffers": "Anzahl Pufferspeicher",
           "num_solar": "Anzahl Solarmodule",
           "enable_ambient": "Außentemperatursensor aktivieren",
-          "enable_emanager": "E-Manager aktivieren",
-          "scan_interval": "Abfrageintervall (Sekunden)"
+          "enable_emanager": "E-Manager aktivieren"
         },
         "data_description": {
           "host": "IPv4/IPv6-Adresse oder Hostname der Lambda Wärmepumpen-Steuereinheit.",
@@ -53,8 +50,7 @@
           "num_buffers": "Anzahl der konfigurierten Pufferspeichermodule (0–5).",
           "num_solar": "Anzahl der konfigurierten Solarmodule (0–2).",
           "enable_ambient": "Entitäten für das allgemeine Außentemperatursensor-Modul aktivieren.",
-          "enable_emanager": "Entitäten für das allgemeine E-Manager-Modul aktivieren.",
-          "scan_interval": "Wie oft die Wärmepumpe nach aktuellen Werten abgefragt wird (10–300 Sekunden)."
+          "enable_emanager": "Entitäten für das allgemeine E-Manager-Modul aktivieren."
         }
       }
     },
@@ -66,7 +62,6 @@
       "invalid_num_boilers": "Ungültige Anzahl von Boilern. Bitte einen Wert zwischen 0 und 5 eingeben.",
       "invalid_num_buffers": "Ungültige Anzahl von Pufferspeichern. Bitte einen Wert zwischen 0 und 5 eingeben.",
       "invalid_num_solar": "Ungültige Anzahl von Solarmodulen. Bitte einen Wert zwischen 0 und 2 eingeben.",
-      "invalid_scan_interval": "Ungültiges Abfrageintervall. Bitte einen Wert zwischen 10 und 300 Sekunden eingeben.",
       "cannot_connect": "Verbindung zur Wärmepumpe nicht möglich. Bitte IP-Adresse und Port prüfen und sicherstellen, dass das Gerät erreichbar ist."
     },
     "abort": {
@@ -88,8 +83,7 @@
           "num_buffers": "Anzahl Pufferspeicher",
           "num_solar": "Anzahl Solarmodule",
           "enable_ambient": "Außentemperatursensor aktivieren",
-          "enable_emanager": "E-Manager aktivieren",
-          "scan_interval": "Abfrageintervall (Sekunden)"
+          "enable_emanager": "E-Manager aktivieren"
         },
         "data_description": {
           "host": "IPv4/IPv6-Adresse oder Hostname der Lambda Wärmepumpen-Steuereinheit.",
@@ -100,8 +94,7 @@
           "num_buffers": "Anzahl der konfigurierten Pufferspeichermodule (0–5).",
           "num_solar": "Anzahl der konfigurierten Solarmodule (0–2).",
           "enable_ambient": "Entitäten für das allgemeine Außentemperatursensor-Modul aktivieren.",
-          "enable_emanager": "Entitäten für das allgemeine E-Manager-Modul aktivieren.",
-          "scan_interval": "Wie oft die Wärmepumpe nach aktuellen Werten abgefragt wird (10–300 Sekunden)."
+          "enable_emanager": "Entitäten für das allgemeine E-Manager-Modul aktivieren."
         }
       }
     },
@@ -113,7 +106,6 @@
       "invalid_num_boilers": "Ungültige Anzahl von Boilern. Bitte einen Wert zwischen 0 und 5 eingeben.",
       "invalid_num_buffers": "Ungültige Anzahl von Pufferspeichern. Bitte einen Wert zwischen 0 und 5 eingeben.",
       "invalid_num_solar": "Ungültige Anzahl von Solarmodulen. Bitte einen Wert zwischen 0 und 2 eingeben.",
-      "invalid_scan_interval": "Ungültiges Abfrageintervall. Bitte einen Wert zwischen 10 und 300 Sekunden eingeben.",
       "cannot_connect": "Verbindung zur Wärmepumpe nicht möglich. Bitte IP-Adresse und Port prüfen und sicherstellen, dass das Gerät erreichbar ist."
     }
   }

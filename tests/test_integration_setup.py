@@ -151,11 +151,8 @@ class TestSuccessfulSetup:
             result = asyncio.run(async_setup_entry(hass, entry))
 
         assert result is True
-        assert DOMAIN in hass.data
-        assert entry.entry_id in hass.data[DOMAIN]
-        stored = hass.data[DOMAIN][entry.entry_id]
-        assert "coordinator" in stored
-        assert "client" in stored
+        assert entry.runtime_data.coordinator is mock_coord
+        assert entry.runtime_data.client is mock_client
 
     def test_client_created_with_correct_host_and_port(self):
         """LambdaModbusClient is instantiated with host and port from config entry."""
@@ -295,14 +292,10 @@ class TestTeardown:
         mock_client.disconnect = AsyncMock()
 
         mock_coord = MagicMock()
-        mock_coord.stop_refresh_task = MagicMock()
+        mock_coord.async_stop_refresh_task = AsyncMock()
 
-        hass.data[DOMAIN] = {
-            entry.entry_id: {
-                "coordinator": mock_coord,
-                "client": mock_client,
-            }
-        }
+        entry.runtime_data.coordinator = mock_coord
+        entry.runtime_data.client = mock_client
 
         result = asyncio.run(async_unload_entry(hass, entry))
 
@@ -321,18 +314,14 @@ class TestTeardown:
         mock_client.disconnect = AsyncMock()
 
         mock_coord = MagicMock()
-        mock_coord.stop_refresh_task = MagicMock()
+        mock_coord.async_stop_refresh_task = AsyncMock()
 
-        hass.data[DOMAIN] = {
-            entry.entry_id: {
-                "coordinator": mock_coord,
-                "client": mock_client,
-            }
-        }
+        entry.runtime_data.coordinator = mock_coord
+        entry.runtime_data.client = mock_client
 
         asyncio.run(async_unload_entry(hass, entry))
 
-        mock_coord.stop_refresh_task.assert_called_once()
+        mock_coord.async_stop_refresh_task.assert_awaited_once()
 
     def test_unload_removes_entry_from_hass_data(self):
         """After unload, the entry is removed from hass.data[DOMAIN]."""
@@ -343,18 +332,14 @@ class TestTeardown:
         mock_client.disconnect = AsyncMock()
 
         mock_coord = MagicMock()
-        mock_coord.stop_refresh_task = MagicMock()
+        mock_coord.async_stop_refresh_task = AsyncMock()
 
-        hass.data[DOMAIN] = {
-            entry.entry_id: {
-                "coordinator": mock_coord,
-                "client": mock_client,
-            }
-        }
+        entry.runtime_data.coordinator = mock_coord
+        entry.runtime_data.client = mock_client
 
         asyncio.run(async_unload_entry(hass, entry))
 
-        assert entry.entry_id not in hass.data.get(DOMAIN, {})
+        mock_client.disconnect.assert_awaited_once()
 
     def test_unload_calls_async_unload_platforms(self):
         """async_unload_platforms is called with the correct platforms on teardown."""
@@ -365,14 +350,10 @@ class TestTeardown:
         mock_client.disconnect = AsyncMock()
 
         mock_coord = MagicMock()
-        mock_coord.stop_refresh_task = MagicMock()
+        mock_coord.async_stop_refresh_task = AsyncMock()
 
-        hass.data[DOMAIN] = {
-            entry.entry_id: {
-                "coordinator": mock_coord,
-                "client": mock_client,
-            }
-        }
+        entry.runtime_data.coordinator = mock_coord
+        entry.runtime_data.client = mock_client
 
         asyncio.run(async_unload_entry(hass, entry))
 
@@ -390,14 +371,10 @@ class TestTeardown:
         mock_client.disconnect = AsyncMock()
 
         mock_coord = MagicMock()
-        mock_coord.stop_refresh_task = MagicMock()
+        mock_coord.async_stop_refresh_task = AsyncMock()
 
-        hass.data[DOMAIN] = {
-            entry.entry_id: {
-                "coordinator": mock_coord,
-                "client": mock_client,
-            }
-        }
+        entry.runtime_data.coordinator = mock_coord
+        entry.runtime_data.client = mock_client
 
         result = asyncio.run(async_unload_entry(hass, entry))
 
@@ -472,3 +449,29 @@ def test_obsolete_controls_migration_is_scoped_to_entry():
     unique_ids = [call.args[2] for call in registry.async_get_entity_id.call_args_list]
     assert "test_entry_id_boiler_0_50" not in unique_ids
     assert all(value.startswith("test_entry_id_") for value in unique_ids)
+
+
+def test_forward_failure_stops_tasks_and_disconnects():
+    hass = _make_hass()
+    entry = _make_entry()
+    hass.config_entries.async_forward_entry_setups.side_effect = RuntimeError("forward failed")
+    with (patch("custom_components.lambda_heat_pump.modbus_client.LambdaModbusClient") as client_cls,
+          patch("custom_components.lambda_heat_pump.coordinator.LambdaCoordinator") as coord_cls):
+        client_cls.return_value.connect = AsyncMock(return_value=True)
+        client_cls.return_value.disconnect = AsyncMock()
+        coord_cls.return_value.async_config_entry_first_refresh = AsyncMock()
+        coord_cls.return_value.async_stop_refresh_task = AsyncMock()
+        with pytest.raises(RuntimeError, match="forward failed"):
+            asyncio.run(async_setup_entry(hass, entry))
+        coord_cls.return_value.async_stop_refresh_task.assert_awaited_once()
+        client_cls.return_value.disconnect.assert_awaited_once()
+
+
+def test_unload_disconnects_even_if_task_cleanup_fails():
+    hass = _make_hass()
+    entry = _make_entry()
+    entry.runtime_data.coordinator.async_stop_refresh_task = AsyncMock(side_effect=RuntimeError("cleanup failed"))
+    entry.runtime_data.client.disconnect = AsyncMock()
+    with pytest.raises(RuntimeError, match="cleanup failed"):
+        asyncio.run(async_unload_entry(hass, entry))
+    entry.runtime_data.client.disconnect.assert_awaited_once()

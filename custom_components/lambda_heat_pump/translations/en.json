@@ -13,8 +13,7 @@
           "num_buffers": "Number of Buffer Tanks",
           "num_solar": "Number of Solar Modules",
           "enable_ambient": "Enable Ambient Sensor",
-          "enable_emanager": "Enable E-Manager",
-          "scan_interval": "Polling Interval (seconds)"
+          "enable_emanager": "Enable E-Manager"
         },
         "data_description": {
           "host": "IPv4/IPv6 address or hostname of the Lambda heat pump control unit.",
@@ -25,8 +24,7 @@
           "num_buffers": "Number of configured buffer tank modules (0–5).",
           "num_solar": "Number of configured solar modules (0–2).",
           "enable_ambient": "Enable entities for the general ambient sensor module.",
-          "enable_emanager": "Enable entities for the general E-Manager module.",
-          "scan_interval": "How often to poll the heat pump for updated values (10–300 seconds)."
+          "enable_emanager": "Enable entities for the general E-Manager module."
         }
       },
       "reconfigure": {
@@ -41,8 +39,7 @@
           "num_buffers": "Number of Buffer Tanks",
           "num_solar": "Number of Solar Modules",
           "enable_ambient": "Enable Ambient Sensor",
-          "enable_emanager": "Enable E-Manager",
-          "scan_interval": "Polling Interval (seconds)"
+          "enable_emanager": "Enable E-Manager"
         },
         "data_description": {
           "host": "IPv4/IPv6 address or hostname of the Lambda heat pump control unit.",
@@ -53,8 +50,7 @@
           "num_buffers": "Number of configured buffer tank modules (0–5).",
           "num_solar": "Number of configured solar modules (0–2).",
           "enable_ambient": "Enable entities for the general ambient sensor module.",
-          "enable_emanager": "Enable entities for the general E-Manager module.",
-          "scan_interval": "How often to poll the heat pump for updated values (10–300 seconds)."
+          "enable_emanager": "Enable entities for the general E-Manager module."
         }
       }
     },
@@ -66,7 +62,6 @@
       "invalid_num_boilers": "Invalid number of boilers. Please enter a value between 0 and 5.",
       "invalid_num_buffers": "Invalid number of buffer tanks. Please enter a value between 0 and 5.",
       "invalid_num_solar": "Invalid number of solar modules. Please enter a value between 0 and 2.",
-      "invalid_scan_interval": "Invalid polling interval. Please enter a value between 10 and 300 seconds.",
       "cannot_connect": "Cannot connect to the heat pump. Please check the IP address and port, and ensure the device is reachable."
     },
     "abort": {
@@ -88,8 +83,7 @@
           "num_buffers": "Number of Buffer Tanks",
           "num_solar": "Number of Solar Modules",
           "enable_ambient": "Enable Ambient Sensor",
-          "enable_emanager": "Enable E-Manager",
-          "scan_interval": "Polling Interval (seconds)"
+          "enable_emanager": "Enable E-Manager"
         },
         "data_description": {
           "host": "IPv4/IPv6 address or hostname of the Lambda heat pump control unit.",
@@ -100,8 +94,7 @@
           "num_buffers": "Number of configured buffer tank modules (0–5).",
           "num_solar": "Number of configured solar modules (0–2).",
           "enable_ambient": "Enable entities for the general ambient sensor module.",
-          "enable_emanager": "Enable entities for the general E-Manager module.",
-          "scan_interval": "How often to poll the heat pump for updated values (10–300 seconds)."
+          "enable_emanager": "Enable entities for the general E-Manager module."
         }
       }
     },
@@ -113,7 +106,6 @@
       "invalid_num_boilers": "Invalid number of boilers. Please enter a value between 0 and 5.",
       "invalid_num_buffers": "Invalid number of buffer tanks. Please enter a value between 0 and 5.",
       "invalid_num_solar": "Invalid number of solar modules. Please enter a value between 0 and 2.",
-      "invalid_scan_interval": "Invalid polling interval. Please enter a value between 10 and 300 seconds.",
       "cannot_connect": "Cannot connect to the heat pump. Please check the IP address and port, and ensure the device is reachable."
     }
   }

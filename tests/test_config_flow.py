@@ -325,26 +325,6 @@ class TestValidateNumSolar:
 
 
 # ---------------------------------------------------------------------------
-# _validate_user_input – scan_interval
-# ---------------------------------------------------------------------------
-
-class TestValidateScanInterval:
-    def test_nine_rejected(self):
-        errors = _validate_user_input(_input(scan_interval=9))
-        assert errors.get("scan_interval") == "invalid_scan_interval"
-
-    def test_three_hundred_one_rejected(self):
-        errors = _validate_user_input(_input(scan_interval=301))
-        assert errors.get("scan_interval") == "invalid_scan_interval"
-
-    def test_ten_accepted(self):
-        assert _validate_user_input(_input(scan_interval=10)) == {}
-
-    def test_three_hundred_accepted(self):
-        assert _validate_user_input(_input(scan_interval=300)) == {}
-
-
-# ---------------------------------------------------------------------------
 # Multiple errors at once
 # ---------------------------------------------------------------------------
 
@@ -370,7 +350,6 @@ class TestMultipleErrors:
         assert CONF_NUM_BOILERS in errors
         assert CONF_NUM_BUFFERS in errors
         assert CONF_NUM_SOLAR in errors
-        assert "scan_interval" in errors
 
 
 # ---------------------------------------------------------------------------
@@ -425,10 +404,10 @@ class TestOptionsFlowInit:
         """Invalid user_input triggers validation errors and re-shows the form."""
         entry = _make_entry(data=VALID_INPUT)
         flow = LambdaHeatPumpOptionsFlow(entry)
-        bad_input = {**VALID_INPUT, "scan_interval": 0}
+        bad_input = {**VALID_INPUT, "num_boilers": 6}
         result = asyncio.run(flow.async_step_init(user_input=bad_input))
         assert result["type"] == "form"
-        assert "scan_interval" in result["errors"]
+        assert "num_boilers" in result["errors"]
 
     def test_host_stripped_before_validation(self):
         """Whitespace around the host is stripped before validation."""
@@ -469,3 +448,72 @@ class TestOptionsFlowInit:
         result = asyncio.run(flow.async_step_init(user_input={**VALID_INPUT, "host": "other", "port": 9999}))
         assert "host" not in result["data"]
         assert "port" not in result["data"]
+
+# Exercise the complete flows and error recovery in addition to field validation.
+from unittest.mock import MagicMock
+from custom_components.lambda_heat_pump.config_flow import LambdaHeatPumpConfigFlow
+
+
+def test_user_flow_connection_failure_and_recovery():
+    flow = LambdaHeatPumpConfigFlow()
+    flow._async_abort_entries_match = MagicMock()
+    assert asyncio.run(flow.async_step_user())["type"] == "form"
+    with patch("custom_components.lambda_heat_pump.config_flow.LambdaModbusClient") as cls:
+        client = cls.return_value
+        client.connect = AsyncMock(side_effect=[False, True])
+        client.read_registers = AsyncMock(return_value=[0])
+        client.disconnect = AsyncMock()
+        failed = asyncio.run(flow.async_step_user(dict(VALID_INPUT)))
+        assert failed["errors"] == {"base": "cannot_connect"}
+        result = asyncio.run(flow.async_step_user(dict(VALID_INPUT)))
+    assert result["type"] == "create_entry"
+    assert result["data"]["host"] == VALID_INPUT["host"]
+    client.read_registers.assert_awaited_once_with(1000, 1)
+    assert client.disconnect.await_count == 2
+    flow._async_abort_entries_match.assert_called_with({"host": VALID_INPUT["host"], "port": 502})
+
+
+def test_user_flow_invalid_input_recovers():
+    flow = LambdaHeatPumpConfigFlow()
+    flow._async_abort_entries_match = MagicMock()
+    invalid = asyncio.run(flow.async_step_user({**VALID_INPUT, "host": "bad host"}))
+    assert invalid["errors"]["host"] == "invalid_host"
+    with patch("custom_components.lambda_heat_pump.config_flow._test_connection", new=AsyncMock(return_value=True)):
+        assert asyncio.run(flow.async_step_user(dict(VALID_INPUT)))["type"] == "create_entry"
+
+
+@pytest.mark.parametrize("response", [None, [], RuntimeError("read failed")])
+def test_modbus_read_failure_and_recovery(response):
+    flow = LambdaHeatPumpConfigFlow()
+    flow._async_abort_entries_match = MagicMock()
+    with patch("custom_components.lambda_heat_pump.config_flow.LambdaModbusClient") as cls:
+        client = cls.return_value
+        client.connect = AsyncMock(return_value=True)
+        client.disconnect = AsyncMock()
+        client.read_registers = AsyncMock(side_effect=[response, [0]])
+        assert asyncio.run(flow.async_step_user(dict(VALID_INPUT)))["errors"] == {"base": "cannot_connect"}
+        assert asyncio.run(flow.async_step_user(dict(VALID_INPUT)))["type"] == "create_entry"
+        assert client.disconnect.await_count == 2
+
+
+def test_reconfigure_flow_errors_recovery_and_legacy_interval():
+    flow = LambdaHeatPumpConfigFlow()
+    entry = _make_entry(data=VALID_INPUT, options={"scan_interval": 60})
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_get_entry.return_value = entry
+    flow.context = {"entry_id": "entry"}
+    flow._async_abort_entries_match = MagicMock()
+    flow.async_update_reload_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+    assert asyncio.run(flow.async_step_reconfigure())["type"] == "form"
+    assert asyncio.run(flow.async_step_reconfigure({**VALID_INPUT, "port": 0}))["errors"]["port"] == "invalid_port"
+    with patch("custom_components.lambda_heat_pump.config_flow._test_connection", new=AsyncMock(side_effect=[False, True])):
+        assert asyncio.run(flow.async_step_reconfigure(dict(VALID_INPUT)))["errors"] == {"base": "cannot_connect"}
+        assert asyncio.run(flow.async_step_reconfigure(dict(VALID_INPUT)))["reason"] == "reconfigure_successful"
+    assert flow.async_update_reload_and_abort.call_args.kwargs["data"]["scan_interval"] == 60
+    assert isinstance(flow.async_get_options_flow(entry), LambdaHeatPumpOptionsFlow)
+
+
+def test_schema_accepts_configuration_without_poll_interval():
+    from custom_components.lambda_heat_pump.config_flow import _build_schema
+    configuration = {key: value for key, value in VALID_INPUT.items() if key != "scan_interval"}
+    assert _build_schema()(configuration) == configuration

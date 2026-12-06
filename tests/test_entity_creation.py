@@ -232,6 +232,7 @@ async def _collect_all_entities(config: dict) -> dict[str, list]:
     coord = make_coordinator()
     hass = _FakeHass(coord)
     entry = _FakeConfigEntry(config)
+    entry.runtime_data = types.SimpleNamespace(coordinator=coord)
 
     sensors: list = []
     binary_sensors: list = []

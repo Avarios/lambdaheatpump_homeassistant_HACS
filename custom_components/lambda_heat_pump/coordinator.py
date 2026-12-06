@@ -7,7 +7,7 @@ from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed, UpdateFailedUnreachable
 
 from .const import (
     CONF_NUM_HEATPUMPS,
@@ -196,6 +196,8 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
                 await read_block(start + left_count, count - left_count)
                 return
             if values is None or len(values) != count:
+                if not self._client.is_connected:
+                    raise UpdateFailedUnreachable("Modbus connection to heat pump lost")
                 raise UpdateFailed(
                     f"Failed to read {count} registers starting at address {start}"
                 )
@@ -264,7 +266,7 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
 
     async def _async_refresh_rw_registers(self) -> None:
         """Re-write all active RW registers (Number 00-49) to prevent timeout."""
-        if not self._active_writes:
+        if not self._active_writes or not self._client.is_connected:
             return
         for address, value in list(self._active_writes.items()):
             ok = await self._client.write_registers(address, [value])
@@ -292,3 +294,13 @@ class LambdaCoordinator(DataUpdateCoordinator[dict[int, int]]):
         if self._refresh_task and not self._refresh_task.done():
             self._refresh_task.cancel()
             self._refresh_task = None
+
+    async def async_stop_refresh_task(self) -> None:
+        """Cancel and await pending refresh writes before closing the client."""
+        task = self._refresh_task
+        self.stop_refresh_task()
+        if task is not None:
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
